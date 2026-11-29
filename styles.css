@@ -115,7 +115,7 @@ body {
 /* Notice banner */
 .notice-banner {
   margin-top: 20px;
-  background: var(--bg-surface);
+  background: #E3ADEC;
   border: 1px solid var(--bg-card-border);
   border-radius: var(--radius-md);
   padding: 14px 16px;
@@ -138,7 +138,7 @@ body {
 
 .notice-banner p {
   font-size: 0.9rem;
-  color: var(--text-muted);
+  color: #5F482F;
 }
 
 .notice-banner strong {

@@ -182,7 +182,8 @@ function updateSelectionBar() {
 
 copyListBtn.addEventListener('click', async () => {
   const selectedItems = state.data.colores.filter(c => state.selectedCodes.has(c.codigo));
-  const text = selectedItems.map(i => `${i.linea} ${i.nombre} (${i.codigo})`).join(', ');
+  const listText = selectedItems.map(i => `• ${i.linea} ${i.nombre} (${i.codigo})`).join('\n');
+  const text = `Elegí estos Colores:\n\n${listText}`;
   try {
     await navigator.clipboard.writeText(text);
     showToast('Lista de colores copiada al portapapeles');
