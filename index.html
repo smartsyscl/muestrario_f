@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Muestrario de Colores · F de Francisca</title>
+  <meta name="description" content="Carta de colores Cotton de F de Francisca. Selecciona tus tonos reales de referencia y arma tu consulta." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-monogram" aria-hidden="true"><img src="/img/logo_f.png" alt=""></div>
+        <div>
+          <span class="brand-kicker">F DE FRANCISCA</span>
+          <h1>Carta de Colores · Cotton</h1>
+        </div>
+      </div>
+      <div class="header-badge">
+        <span class="dot"></span>
+        <span>Muestrario Digital</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="notice-banner" role="note">
+      <div class="notice-pill">TONO REAL</div>
+      <p>
+        El bloque principal de cada tarjeta corresponde al <strong>tono real de referencia</strong> trabajado en F de Francisca; el ícono del ovillo es solo ilustrativo. Toca los colores que te interesen para armar tu lista.
+      </p>
+    </section>
+
+    <section class="controls" aria-label="Filtros de color">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="search" id="searchInput" placeholder="Buscar por nombre o código (ej. Terracota, 0049)..." autocomplete="off" />
+      </div>
+
+      <div class="filter-pills" id="gamaFilters" role="tablist"></div>
+    </section>
+
+    <div class="results-meta">
+      <span id="resultsCount">Cargando colores...</span>
+      <button type="button" id="clearSelectionTop" class="link-btn hidden">Limpiar selección</button>
+    </div>
+
+    <section class="swatch-grid" id="swatchGrid" aria-live="polite"></section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p id="footerNote"></p>
+      <p class="footer-brand">F de Francisca · Muestrario de Hilados</p>
+    </div>
+  </footer>
+
+  <!-- Barra flotante de selección -->
+  <aside class="selection-bar hidden" id="selectionBar" aria-label="Colores seleccionados">
+    <div class="container selection-inner">
+      <div class="selection-summary">
+        <strong id="selectedCount">0 colores seleccionados</strong>
+        <div class="selected-chips" id="selectedChips"></div>
+      </div>
+      <div class="selection-actions">
+        <button type="button" id="copyListBtn" class="btn btn-secondary">Copiar lista</button>
+        <a id="whatsappBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+          Consultar por WhatsApp
+        </a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Toast feedback -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

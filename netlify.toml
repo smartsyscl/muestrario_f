@@ -1,0 +1,9 @@
+[[redirects]]
+  from = "/muestrario/*"
+  to = "/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/muestrario"
+  to = "/index.html"
+  status = 200

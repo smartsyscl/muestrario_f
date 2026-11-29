@@ -1,0 +1,406 @@
+{
+  "marca": "F de Francisca",
+  "whatsapp": "56900000000",
+  "nota_pie": "El recuadro de color corresponde al tono real de referencia de F de Francisca; la silueta del ovillo es ilustrativa y los tonos pueden variar levemente entre partidas o pantallas.",
+  "lineas": [
+    "Cotton"
+  ],
+  "colores": [
+    {
+      "codigo": "0001",
+      "nombre": "Blanco",
+      "linea": "Cotton",
+      "gama": "Neutros y Cálidos Claros",
+      "hex": "#DEDEDE",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0039",
+      "nombre": "Blanco Invierno",
+      "linea": "Cotton",
+      "gama": "Neutros y Cálidos Claros",
+      "hex": "#FEF5E0",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0122",
+      "nombre": "Nude",
+      "linea": "Cotton",
+      "gama": "Neutros y Cálidos Claros",
+      "hex": "#FFDDCE",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0049",
+      "nombre": "Crudo",
+      "linea": "Cotton",
+      "gama": "Neutros y Cálidos Claros",
+      "hex": "#EFE6D9",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0005",
+      "nombre": "Beige Arena",
+      "linea": "Cotton",
+      "gama": "Neutros y Cálidos Claros",
+      "hex": "#C4B7A5",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0107",
+      "nombre": "Amarillo",
+      "linea": "Cotton",
+      "gama": "Neutros y Cálidos Claros",
+      "hex": "#FFCC25",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0067",
+      "nombre": "Mostaza",
+      "linea": "Cotton",
+      "gama": "Neutros y Cálidos Claros",
+      "hex": "#E4B540",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0106",
+      "nombre": "Naranjo",
+      "linea": "Cotton",
+      "gama": "Neutros y Cálidos Claros",
+      "hex": "#FF8D36",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0010",
+      "nombre": "Terracota",
+      "linea": "Cotton",
+      "gama": "Neutros y Cálidos Claros",
+      "hex": "#E44F22",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0078",
+      "nombre": "Rojo Fuego",
+      "linea": "Cotton",
+      "gama": "Rojos y Tierras",
+      "hex": "#D53215",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0003",
+      "nombre": "Rojo Italiano",
+      "linea": "Cotton",
+      "gama": "Rojos y Tierras",
+      "hex": "#BC2A2E",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0124",
+      "nombre": "Avellana",
+      "linea": "Cotton",
+      "gama": "Rojos y Tierras",
+      "hex": "#A55C0E",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0128",
+      "nombre": "Color Ladrillo",
+      "linea": "Cotton",
+      "gama": "Rojos y Tierras",
+      "hex": "#8E4F30",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0083",
+      "nombre": "Burdeo",
+      "linea": "Cotton",
+      "gama": "Rojos y Tierras",
+      "hex": "#5F2223",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0008",
+      "nombre": "Café Moro",
+      "linea": "Cotton",
+      "gama": "Rojos y Tierras",
+      "hex": "#6E4039",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0009",
+      "nombre": "Visón",
+      "linea": "Cotton",
+      "gama": "Rojos y Tierras",
+      "hex": "#8C633F",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0041",
+      "nombre": "Café Chocolate",
+      "linea": "Cotton",
+      "gama": "Rojos y Tierras",
+      "hex": "#443728",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0002",
+      "nombre": "Negro",
+      "linea": "Cotton",
+      "gama": "Rojos y Tierras",
+      "hex": "#1A1A1A",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0022",
+      "nombre": "Fucsia",
+      "linea": "Cotton",
+      "gama": "Rosados y Morados",
+      "hex": "#E04E8D",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0025",
+      "nombre": "Sandía",
+      "linea": "Cotton",
+      "gama": "Rosados y Morados",
+      "hex": "#DB6483",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0048",
+      "nombre": "Coral",
+      "linea": "Cotton",
+      "gama": "Rosados y Morados",
+      "hex": "#F96468",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0125",
+      "nombre": "Malva",
+      "linea": "Cotton",
+      "gama": "Rosados y Morados",
+      "hex": "#AF9AB2",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0063",
+      "nombre": "Lila Claro",
+      "linea": "Cotton",
+      "gama": "Rosados y Morados",
+      "hex": "#C3B4CB",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0113",
+      "nombre": "Morado",
+      "linea": "Cotton",
+      "gama": "Rosados y Morados",
+      "hex": "#6461A5",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0079",
+      "nombre": "Rosado",
+      "linea": "Cotton",
+      "gama": "Rosados y Morados",
+      "hex": "#F5C2D0",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0013",
+      "nombre": "Palo Rosa",
+      "linea": "Cotton",
+      "gama": "Rosados y Morados",
+      "hex": "#EAABB2",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0066",
+      "nombre": "Morado Oscuro",
+      "linea": "Cotton",
+      "gama": "Rosados y Morados",
+      "hex": "#5B3785",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0027",
+      "nombre": "Azul Rey",
+      "linea": "Cotton",
+      "gama": "Azules y Grises",
+      "hex": "#27438F",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0012",
+      "nombre": "Calipso",
+      "linea": "Cotton",
+      "gama": "Azules y Grises",
+      "hex": "#009BB1",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0126",
+      "nombre": "Cobalto",
+      "linea": "Cotton",
+      "gama": "Azules y Grises",
+      "hex": "#3D4D64",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0024",
+      "nombre": "Jacinto",
+      "linea": "Cotton",
+      "gama": "Azules y Grises",
+      "hex": "#328AC4",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0004",
+      "nombre": "Azul Marino",
+      "linea": "Cotton",
+      "gama": "Azules y Grises",
+      "hex": "#1E2734",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0029",
+      "nombre": "Petróleo",
+      "linea": "Cotton",
+      "gama": "Azules y Grises",
+      "hex": "#547881",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0056",
+      "nombre": "Gris Acero",
+      "linea": "Cotton",
+      "gama": "Azules y Grises",
+      "hex": "#808080",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0021",
+      "nombre": "Celeste",
+      "linea": "Cotton",
+      "gama": "Azules y Grises",
+      "hex": "#A9CDDD",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0018",
+      "nombre": "Gris Perla",
+      "linea": "Cotton",
+      "gama": "Azules y Grises",
+      "hex": "#B5B5B5",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0014",
+      "nombre": "Verde Agua",
+      "linea": "Cotton",
+      "gama": "Verdes",
+      "hex": "#9ACEBB",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0097",
+      "nombre": "Pistacho Oscuro",
+      "linea": "Cotton",
+      "gama": "Verdes",
+      "hex": "#77830C",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0096",
+      "nombre": "Pistacho Claro",
+      "linea": "Cotton",
+      "gama": "Verdes",
+      "hex": "#B8CA43",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0081",
+      "nombre": "Turquesa",
+      "linea": "Cotton",
+      "gama": "Verdes",
+      "hex": "#33968C",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0092",
+      "nombre": "Verde Menta",
+      "linea": "Cotton",
+      "gama": "Verdes",
+      "hex": "#7BA37C",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0127",
+      "nombre": "Verde Oliva",
+      "linea": "Cotton",
+      "gama": "Verdes",
+      "hex": "#708064",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0085",
+      "nombre": "Verde Bosque",
+      "linea": "Cotton",
+      "gama": "Verdes",
+      "hex": "#159A68",
+      "disponible": true,
+      "etiqueta": ""
+    },
+    {
+      "codigo": "0084",
+      "nombre": "Verde Billar",
+      "linea": "Cotton",
+      "gama": "Verdes",
+      "hex": "#22452A",
+      "disponible": true,
+      "etiqueta": ""
+    }
+  ]
+}
