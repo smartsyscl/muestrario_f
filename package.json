@@ -1,7 +1,0 @@
-{
-  "name": "muestrario-f",
-  "private": true,
-  "dependencies": {
-    "nodemailer": "^8.0.0"
-  }
-}

@@ -176,7 +176,6 @@ function renderSelection() {
     return item;
   }));
   byId('shareControls').hidden = tones.length === 0;
-  if (!tones.length) byId('orderDetails').open = false;
   byId('clearSelectionTop').hidden = tones.length === 0;
   renderPreview(tones);
 }
@@ -234,48 +233,12 @@ byId('clearSelectionTop').addEventListener('click', () => {
   announce('Selección limpia. 0 de 12 tonos.');
 });
 
-const orderForm = byId('orderForm');
-const orderStatus = byId('orderStatus');
-
-orderForm.addEventListener('submit', async event => {
-  event.preventDefault();
-  const submit = event.submitter;
-  if (!selected.size || submit.disabled) return;
-  const order = {
-    name: byId('orderName').value.trim(),
-    email: byId('orderEmail').value.trim(),
-    phone: `+569${byId('orderPhone').value}`,
-    codes: [...selected]
-  };
-
-  submit.disabled = true;
-  orderStatus.textContent = 'Enviando pedido…';
-  try {
-    const response = await fetch('/api/pedidos', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(order)
-    });
-    const result = await response.json();
-    if (!response.ok || !result.ok) {
-      orderStatus.textContent = result.error ?? 'No pudimos confirmar el envío. Intenta nuevamente.';
-      return;
-    }
-    orderForm.reset();
-    orderStatus.textContent = 'Pedido enviado. Te contactaremos con los datos que ingresaste.';
-  } catch {
-    orderStatus.textContent = 'No pudimos confirmar el envío. Revisa tu conexión e intenta nuevamente.';
-  } finally {
-    submit.disabled = false;
-  }
-});
-
 byId('copyListBtn').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(selectionText);
     announce('Lista de colores copiada al portapapeles.');
   } catch {
-    announce('No se pudo copiar la lista. Puedes enviar el pedido desde el formulario.');
+    announce('No se pudo copiar la lista. Intenta nuevamente.');
   }
 });
 
