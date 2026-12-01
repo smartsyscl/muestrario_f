@@ -201,7 +201,7 @@ function renderPreview(tones) {
   shade.style.setProperty('--shade', appearance);
   description.textContent = `${patternName} · ${detail}`;
   const list = tones.map(tone => `• ${tone.linea} ${toneLabel(tone)} · ${tone.hex}`).join('\n');
-  selectionText = `${list}\n\nPatrón: ${description.textContent}`;
+  selectionText = `Mi selección de colores :\n\n${list}\n\nPatrón: ${patternName}`;
 }
 
 search.addEventListener('input', () => {
