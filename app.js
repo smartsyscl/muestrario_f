@@ -189,13 +189,13 @@ function renderPreview(tones) {
     return;
   }
 
-  const patternName = 'Franjas horizontales angostas';
+  const patternName = 'Franjas verticales angostas';
   const detail = tones.map(toneLabel).join(' · ');
-  const stripeHeight = 100 / (tones.length * Math.max(2, Math.ceil(18 / tones.length)));
+  const stripeWidth = 100 / (tones.length * Math.max(2, Math.ceil(18 / tones.length)));
   const stops = tones.map((tone, index) =>
-    `${tone.hex} ${stripeHeight * index}% ${stripeHeight * (index + 1)}%`);
+    `${tone.hex} ${stripeWidth * index}% ${stripeWidth * (index + 1)}%`);
   const appearance = tones.length === 1 ? tones[0].hex
-    : `repeating-linear-gradient(to bottom, ${stops.join(', ')})`;
+    : `repeating-linear-gradient(to right, ${stops.join(', ')})`;
   shade.style.setProperty('--shade', appearance);
   description.textContent = `${patternName} · ${detail}`;
   const list = tones.map(tone => `• ${tone.linea} ${toneLabel(tone)} · ${tone.hex}`).join('\n');
