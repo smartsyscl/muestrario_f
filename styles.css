@@ -386,10 +386,7 @@ button, input, select, a {
     flex-basis: 44px;
   }
 
-  .header-inner > .jump-link {
-    flex: 0 0 auto;
-    font-size: 0.875rem;
-  }
+
 }
 
 @media print {
@@ -433,20 +430,32 @@ body {
   color: var(--editorial-ink);
 }
 
-.selection-link {
-  gap: 9px;
-  padding-inline: 12px;
-  border: 1px solid var(--editorial-ink);
+.preview-button {
+  display: none;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 10px 6px 13px;
+  border: 2px solid #503824;
   border-radius: 999px;
-  color: var(--editorial-ink);
+  background: #e3adec;
+  color: #503824;
+  cursor: pointer;
   font-size: 0.875rem;
-  font-weight: 700;
-  text-decoration: none;
+  font-weight: 800;
   white-space: nowrap;
 }
 
+.preview-button:hover {
+  background: #edc0f3;
+}
+
 #selectionBadge {
-  color: var(--editorial-blue);
+  border-radius: 999px;
+  padding: 3px 7px;
+  background: #503824;
+  color: #fff;
   font-variant-numeric: tabular-nums;
 }
 
@@ -590,6 +599,10 @@ body {
 }
 
 @media (max-width: 740px) {
+  .preview-button {
+    display: inline-flex;
+  }
+
   .workspace-layout {
     display: block;
   }

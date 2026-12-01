@@ -7,7 +7,7 @@ const search = byId('searchInput');
 const chips = byId('selectedChips');
 const studio = byId('lampStudio');
 const dialog = byId('previewDialog');
-const previewLink = document.querySelector('.selection-link');
+const previewButton = document.querySelector('.preview-button');
 const mobilePreview = matchMedia('(max-width: 740px)');
 const toast = byId('toast');
 const selected = new Set();
@@ -210,9 +210,7 @@ search.addEventListener('input', () => {
   query = normalize(search.value);
   filterCards();
 });
-previewLink.addEventListener('click', event => {
-  if (!mobilePreview.matches) return;
-  event.preventDefault();
+previewButton.addEventListener('click', () => {
   dialog.append(studio, toast);
   dialog.showModal();
   dialog.scrollTop = 0;
@@ -221,7 +219,8 @@ previewLink.addEventListener('click', event => {
 dialog.addEventListener('close', () => {
   document.querySelector('.workspace-layout').append(studio);
   dialog.after(toast);
-  previewLink.focus({ preventScroll: true });
+  const focusTarget = mobilePreview.matches ? previewButton : byId('simulacion');
+  focusTarget.focus({ preventScroll: true });
 });
 
 mobilePreview.addEventListener('change', () => {
