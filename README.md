@@ -24,3 +24,22 @@ npm start
 Importa el repositorio como proyecto **Next.js**, con la raíz del repositorio como **Root Directory** y Node.js 24.x. Deja que Vercel detecte el comando de instalación, el comando de compilación y el directorio de salida. Usa **Preview** para la rama `evolution`. Si el proyecto actual tiene ajustes específicos del sitio estático, importa esta rama en un proyecto de pruebas antes de cambiar la configuración del proyecto de producción.
 
 El muestrario no requiere variables de entorno. El diseño de pedidos, almacenamiento y pagos se desarrolla en [el concepto de evolución](docs/evolution.md).
+
+## Pedidos de cotización
+
+La rama `backend` añade `POST /api/pedidos`. Para probarla, crea una base
+PostgreSQL de Preview independiente, aplica [la migración](db/migrations/001_create_orders.sql)
+con un rol de migración y configura `DATABASE_URL` en Vercel para Preview. Usa
+una conexión con TLS y verificación de certificado, y un rol de aplicación
+con acceso de inserción, lectura y actualización de `public.orders`.
+Localmente, copia `.env.example` a `.env.local` con la URL de una base de pruebas.
+
+Envía JSON con `name`, `email`, `phone` (formato `+569` y ocho dígitos) y
+`codes` (de 1 a 12 códigos distintos en orden). Envía un UUID v4 en
+`Idempotency-Key`. Conserva esa clave al reintentar el mismo pedido. Repetirla
+con datos distintos devuelve 409. La respuesta devuelve `orderId` y
+`status: "quote_requested"`. Los datos de contacto se conservan en la base.
+
+Mantén la Preview protegida mientras se prueba. Antes de habilitar el endpoint
+al público, configura límites de frecuencia para `POST /api/pedidos` en
+el perímetro. El formulario y la consulta de pedidos se integrarán por separado.
