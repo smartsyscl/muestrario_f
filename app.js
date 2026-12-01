@@ -234,23 +234,39 @@ byId('clearSelectionTop').addEventListener('click', () => {
   announce('Selección limpia. 0 de 12 tonos.');
 });
 
-byId('orderForm').addEventListener('submit', event => {
+const orderForm = byId('orderForm');
+const orderStatus = byId('orderStatus');
+
+orderForm.addEventListener('submit', async event => {
   event.preventDefault();
-  if (!selected.size) return;
-  const name = byId('orderName').value.trim();
-  const phone = `+569${byId('orderPhone').value}`;
-  const subject = 'Pedido de tonos Cotton';
-  const body = [
-    'Hola, F de Francisca. Quiero hacer un pedido con los siguientes tonos:',
-    '',
-    `Nombre: ${name}`,
-    `Celular: ${phone}`,
-    '',
-    selectionText.replaceAll('\n', '\r\n'),
-    '',
-    'Gracias.'
-  ].join('\r\n');
-  window.location.href = `mailto:contacto.fdefrancisca@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  const submit = event.submitter;
+  if (!selected.size || submit.disabled) return;
+  const order = {
+    name: byId('orderName').value.trim(),
+    phone: `+569${byId('orderPhone').value}`,
+    codes: [...selected]
+  };
+
+  submit.disabled = true;
+  orderStatus.textContent = 'Enviando pedido…';
+  try {
+    const response = await fetch('/api/pedidos', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(order)
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) {
+      orderStatus.textContent = result.error ?? 'No pudimos confirmar el envío. Intenta nuevamente.';
+      return;
+    }
+    orderForm.reset();
+    orderStatus.textContent = 'Pedido enviado. Te contactaremos al celular que ingresaste.';
+  } catch {
+    orderStatus.textContent = 'No pudimos confirmar el envío. Revisa tu conexión e intenta nuevamente.';
+  } finally {
+    submit.disabled = false;
+  }
 });
 
 byId('copyListBtn').addEventListener('click', async () => {
@@ -258,7 +274,7 @@ byId('copyListBtn').addEventListener('click', async () => {
     await navigator.clipboard.writeText(selectionText);
     announce('Lista de colores copiada al portapapeles.');
   } catch {
-    announce('No se pudo copiar la lista. Puedes preparar el pedido por correo.');
+    announce('No se pudo copiar la lista. Puedes enviar el pedido desde el formulario.');
   }
 });
 

@@ -765,3 +765,12 @@ body:has(.preview-dialog[open]) {
 .preview-dialog .desktop-catalog-link {
   display: none;
 }
+
+#orderStatus:empty {
+  display: none;
+}
+
+.order-form button:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
