@@ -66,12 +66,26 @@
           <p id="selectedCount">0 de 12 tonos seleccionados</p>
           <ul id="selectedChips" class="selected-chips" aria-label="Tonos seleccionados"></ul>
           <div id="shareControls" hidden>
-            <p id="contactNote">El número de WhatsApp del catálogo es de prueba y no hay un correo confirmado. Elige el destinatario al abrir la consulta.</p>
-            <div class="selection-actions" aria-describedby="contactNote">
-              <button type="button" id="copyListBtn" class="btn">Copiar lista</button>
-              <a id="whatsappBtn" class="btn" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-              <a id="emailBtn" class="btn">Correo</a>
-            </div>
+            <button type="button" id="copyListBtn" class="btn">Copiar lista</button>
+            <details id="orderDetails" class="order-details">
+              <summary class="btn order-button">Preparar pedido por correo</summary>
+              <form id="orderForm" class="order-form" aria-describedby="orderHelp">
+                <p id="orderHelp">Abriremos un borrador con tus datos y tonos. Revísalo y envíalo desde tu aplicación de correo.</p>
+                <div class="order-field">
+                  <label for="orderName">Nombre</label>
+                  <input id="orderName" name="name" autocomplete="name" maxlength="100" pattern=".*\S.*" required>
+                </div>
+                <div class="order-field">
+                  <label for="orderPhone">Celular</label>
+                  <div class="phone-field">
+                    <span aria-hidden="true">+56 9</span>
+                    <input id="orderPhone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-local" pattern="[0-9]{8}" aria-describedby="phoneHelp" required>
+                  </div>
+                  <p id="phoneHelp">Después de +56 9, escribe los 8 dígitos restantes.</p>
+                </div>
+                <button type="submit" class="btn order-button">Abrir borrador de correo</button>
+              </form>
+            </details>
           </div>
           <a class="jump-link desktop-catalog-link" href="#searchInput">Volver al catálogo</a>
         </div>

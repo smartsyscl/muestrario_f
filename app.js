@@ -15,7 +15,7 @@ const cards = new Map();
 let colorsByCode;
 let family = 'Todos';
 let query = '';
-let consultText = '';
+let selectionText = '';
 let toastTimer;
 
 function announce(message) {
@@ -176,6 +176,7 @@ function renderSelection() {
     return item;
   }));
   byId('shareControls').hidden = tones.length === 0;
+  if (!tones.length) byId('orderDetails').open = false;
   byId('clearSelectionTop').hidden = tones.length === 0;
   renderPreview(tones);
 }
@@ -201,9 +202,7 @@ function renderPreview(tones) {
   shade.style.setProperty('--shade', appearance);
   description.textContent = `${patternName} · ${detail}`;
   const list = tones.map(tone => `• ${tone.linea} ${toneLabel(tone)} · ${tone.hex}`).join('\n');
-  consultText = `Hola, quisiera consultar por estos tonos del muestrario de F de Francisca:\n\n${list}\n\nPatrón: ${description.textContent}`;
-  byId('whatsappBtn').href = `https://wa.me/?text=${encodeURIComponent(consultText)}`;
-  byId('emailBtn').href = `mailto:?subject=${encodeURIComponent('Consulta sobre tonos Cotton')}&body=${encodeURIComponent(consultText)}`;
+  selectionText = `${list}\n\nPatrón: ${description.textContent}`;
 }
 
 search.addEventListener('input', () => {
@@ -235,12 +234,31 @@ byId('clearSelectionTop').addEventListener('click', () => {
   announce('Selección limpia. 0 de 12 tonos.');
 });
 
+byId('orderForm').addEventListener('submit', event => {
+  event.preventDefault();
+  if (!selected.size) return;
+  const name = byId('orderName').value.trim();
+  const phone = `+569${byId('orderPhone').value}`;
+  const subject = 'Pedido de tonos Cotton';
+  const body = [
+    'Hola, F de Francisca. Quiero hacer un pedido con los siguientes tonos:',
+    '',
+    `Nombre: ${name}`,
+    `Celular: ${phone}`,
+    '',
+    selectionText.replaceAll('\n', '\r\n'),
+    '',
+    'Gracias.'
+  ].join('\r\n');
+  window.location.href = `mailto:contacto.fdefrancisca@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+});
+
 byId('copyListBtn').addEventListener('click', async () => {
   try {
-    await navigator.clipboard.writeText(consultText);
+    await navigator.clipboard.writeText(selectionText);
     announce('Lista de colores copiada al portapapeles.');
   } catch {
-    announce('No se pudo copiar la lista. Puedes abrir la consulta por correo o WhatsApp.');
+    announce('No se pudo copiar la lista. Puedes preparar el pedido por correo.');
   }
 });
 

@@ -118,7 +118,7 @@ button, input, select, a {
   border-right: 1px dashed #9a8268;
 }
 
-.lamp-preview figcaption, #contactNote {
+.lamp-preview figcaption {
   color: var(--text-muted);
   font-size: 0.875rem;
   margin-top: 6px;
@@ -160,7 +160,7 @@ button, input, select, a {
   border-radius: 80% 80% 4px 4px;
 }
 
-.selected-chips, .selection-actions, .filter-pills {
+.selected-chips, .filter-pills {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -205,8 +205,81 @@ button, input, select, a {
   font-weight: 700;
 }
 
-#shareControls, .selection-actions {
-  margin-top: 12px;
+#shareControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+#shareControls:has(.order-details[open]) .order-details {
+  flex-basis: 100%;
+}
+
+.order-button {
+  background: #e3adec;
+  border-color: #503824;
+  color: #503824;
+}
+
+.order-button:hover {
+  background: #edc0f3;
+}
+
+.order-details summary::before {
+  content: "+";
+  font-size: 1.15em;
+}
+
+.order-details[open] summary::before {
+  content: "−";
+}
+
+.order-form {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  margin-top: 10px;
+  padding: 14px;
+  border: 1px solid #d6c9b7;
+  border-radius: 12px;
+  background: #fffaf3;
+}
+
+.order-field {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+}
+
+.order-field label {
+  font-weight: 700;
+}
+
+.order-field input {
+  min-height: 44px;
+  width: 100%;
+  border: 1px solid #856e56;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 1rem;
+}
+
+.phone-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.phone-field span {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+#orderHelp, #phoneHelp {
+  color: #503824;
+  font-size: 0.875rem;
 }
 
 .search-box input {
@@ -391,7 +464,7 @@ button, input, select, a {
 
 @media print {
   .site-header, .catalog, .results-meta, .swatch-grid,
-  .site-footer, .selection-actions, .jump-link, .toast, #contactNote {
+  .site-footer, #shareControls, .jump-link, .toast {
     display: none !important;
   }
 
