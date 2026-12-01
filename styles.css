@@ -118,7 +118,7 @@ button, input, select, a {
   border-right: 1px dashed #9a8268;
 }
 
-.lamp-preview figcaption, #contactNote {
+.lamp-preview figcaption {
   color: var(--text-muted);
   font-size: 0.875rem;
   margin-top: 6px;
@@ -160,7 +160,7 @@ button, input, select, a {
   border-radius: 80% 80% 4px 4px;
 }
 
-.selected-chips, .selection-actions, .filter-pills {
+.selected-chips, .filter-pills {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -205,8 +205,8 @@ button, input, select, a {
   font-weight: 700;
 }
 
-#shareControls, .selection-actions {
-  margin-top: 12px;
+#shareControls {
+  margin-top: 16px;
 }
 
 .search-box input {
@@ -391,7 +391,7 @@ button, input, select, a {
 
 @media print {
   .site-header, .catalog, .results-meta, .swatch-grid,
-  .site-footer, .selection-actions, .jump-link, .toast, #contactNote {
+  .site-footer, #shareControls, .jump-link, .toast {
     display: none !important;
   }
 

@@ -15,7 +15,7 @@ const cards = new Map();
 let colorsByCode;
 let family = 'Todos';
 let query = '';
-let consultText = '';
+let selectionText = '';
 let toastTimer;
 
 function announce(message) {
@@ -201,9 +201,7 @@ function renderPreview(tones) {
   shade.style.setProperty('--shade', appearance);
   description.textContent = `${patternName} · ${detail}`;
   const list = tones.map(tone => `• ${tone.linea} ${toneLabel(tone)} · ${tone.hex}`).join('\n');
-  consultText = `Hola, quisiera consultar por estos tonos del muestrario de F de Francisca:\n\n${list}\n\nPatrón: ${description.textContent}`;
-  byId('whatsappBtn').href = `https://wa.me/?text=${encodeURIComponent(consultText)}`;
-  byId('emailBtn').href = `mailto:?subject=${encodeURIComponent('Consulta sobre tonos Cotton')}&body=${encodeURIComponent(consultText)}`;
+  selectionText = `Mi selección de colores :\n\n${list}\n\nPatrón: ${patternName}`;
 }
 
 search.addEventListener('input', () => {
@@ -237,10 +235,10 @@ byId('clearSelectionTop').addEventListener('click', () => {
 
 byId('copyListBtn').addEventListener('click', async () => {
   try {
-    await navigator.clipboard.writeText(consultText);
+    await navigator.clipboard.writeText(selectionText);
     announce('Lista de colores copiada al portapapeles.');
   } catch {
-    announce('No se pudo copiar la lista. Puedes abrir la consulta por correo o WhatsApp.');
+    announce('No se pudo copiar la lista. Intenta nuevamente.');
   }
 });
 
