@@ -124,7 +124,7 @@ button, input, select, a {
   margin-top: 6px;
 }
 
-#previewDescription {
+.preview-description {
   font-weight: 700;
 }
 
@@ -205,7 +205,7 @@ button, input, select, a {
   font-weight: 700;
 }
 
-#shareControls {
+.share-controls {
   margin-top: 16px;
 }
 
@@ -391,7 +391,7 @@ button, input, select, a {
 
 @media print {
   .site-header, .catalog, .results-meta, .swatch-grid,
-  .site-footer, #shareControls, .jump-link, .toast {
+  .site-footer, .share-controls, .jump-link, .toast {
     display: none !important;
   }
 
@@ -552,7 +552,7 @@ body {
   padding-top: 0;
 }
 
-#simulacion, #searchInput {
+.studio h2, #searchInput {
   scroll-margin-top: 92px;
 }
 
