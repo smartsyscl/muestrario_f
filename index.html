@@ -70,7 +70,7 @@
             <details id="orderDetails" class="order-details">
               <summary class="btn order-button">Enviar pedido</summary>
               <form id="orderForm" class="order-form" aria-describedby="orderHelp">
-                <p id="orderHelp">Usaremos tu nombre y celular para contactarte por tu pedido.</p>
+                <p id="orderHelp">Usaremos tus datos para contactarte por tu pedido.</p>
                 <div class="order-field">
                   <label for="orderName">Nombre</label>
                   <input id="orderName" name="name" autocomplete="name" maxlength="100" pattern=".*\S.*" required>
@@ -82,6 +82,10 @@
                     <input id="orderPhone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-local" pattern="[0-9]{8}" aria-describedby="phoneHelp" required>
                   </div>
                   <p id="phoneHelp">Después de +56 9, escribe los 8 dígitos restantes.</p>
+                </div>
+                <div class="order-field">
+                  <label for="orderEmail">Correo electrónico</label>
+                  <input id="orderEmail" name="email" type="email" autocomplete="email" maxlength="254" required>
                 </div>
                 <button type="submit" class="btn order-button">Enviar pedido a F de Francisca</button>
                 <p id="orderStatus" role="status"></p>

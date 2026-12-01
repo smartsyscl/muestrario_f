@@ -5,6 +5,7 @@ const inbox = 'contacto.fdefrancisca@gmail.com';
 const available = new Map(colores.filter(tone => tone.disponible).map(tone => [tone.codigo, tone]));
 const requests = new Map();
 const windowMs = 60_000;
+const emailPattern = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/i;
 
 module.exports = async function pedidos(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -17,12 +18,13 @@ module.exports = async function pedidos(req, res) {
     return res.status(400).json({ error: 'Solicitud inválida.' });
   }
 
-  const { name, phone, codes } = req.body ?? {};
+  const { name, email, phone, codes } = req.body ?? {};
   if (typeof name !== 'string' || !name.trim() || name.length > 100 || /[\r\n]/.test(name) ||
+      typeof email !== 'string' || email.length > 254 || email !== email.trim() || !emailPattern.test(email) ||
       typeof phone !== 'string' || !/^\+569[0-9]{8}$/.test(phone) ||
       !Array.isArray(codes) || !codes.length || codes.length > 12 ||
       new Set(codes).size !== codes.length || !codes.every(code => available.has(code))) {
-    return res.status(400).json({ error: 'Revisa el nombre, el celular y los tonos seleccionados.' });
+    return res.status(400).json({ error: 'Revisa el nombre, el correo, el celular y los tonos seleccionados.' });
   }
 
   const password = process.env.GMAIL_APP_PASSWORD;
@@ -55,6 +57,7 @@ module.exports = async function pedidos(req, res) {
     'Nuevo pedido del muestrario',
     '',
     `Nombre: ${name.trim()}`,
+    `Correo: ${email}`,
     `Celular: ${phone}`,
     `Patrón: ${tones.length === 1 ? 'Un tono' : 'Franjas verticales'}`,
     '',
@@ -62,7 +65,7 @@ module.exports = async function pedidos(req, res) {
   ].join('\n');
 
   try {
-    await transport.sendMail({ from: inbox, to: inbox, subject: 'Pedido de tonos Cotton', text });
+    await transport.sendMail({ from: inbox, to: inbox, replyTo: { address: email, name: '' }, subject: 'Pedido de tonos Cotton', text });
     return res.status(200).json({ ok: true });
   } catch (error) {
     console.error('Gmail SMTP:', error.code ?? 'UNKNOWN');

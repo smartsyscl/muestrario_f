@@ -243,6 +243,7 @@ orderForm.addEventListener('submit', async event => {
   if (!selected.size || submit.disabled) return;
   const order = {
     name: byId('orderName').value.trim(),
+    email: byId('orderEmail').value.trim(),
     phone: `+569${byId('orderPhone').value}`,
     codes: [...selected]
   };
@@ -261,7 +262,7 @@ orderForm.addEventListener('submit', async event => {
       return;
     }
     orderForm.reset();
-    orderStatus.textContent = 'Pedido enviado. Te contactaremos al celular que ingresaste.';
+    orderStatus.textContent = 'Pedido enviado. Te contactaremos con los datos que ingresaste.';
   } catch {
     orderStatus.textContent = 'No pudimos confirmar el envío. Revisa tu conexión e intenta nuevamente.';
   } finally {
