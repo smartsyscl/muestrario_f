@@ -18,7 +18,7 @@
         <div class="brand-monogram" aria-hidden="true"><img src="/img/logo_f.png" alt=""></div>
         <span class="brand-kicker">F de Francisca</span>
       </div>
-      <a class="jump-link selection-link" href="#simulacion">Ver selección <span id="selectionBadge">0/12</span></a>
+      <button class="preview-button" type="button" aria-haspopup="dialog" aria-controls="previewDialog">Ver lámpara <span id="selectionBadge">0/12</span></button>
     </div>
   </header>
 
@@ -47,7 +47,7 @@
         <section class="swatch-grid" id="swatchGrid" aria-label="Tonos Cotton"></section>
       </section>
 
-      <section class="studio" aria-labelledby="simulacion">
+      <section class="studio" id="lampStudio" aria-labelledby="simulacion">
         <figure class="lamp-preview">
           <h2 id="simulacion" tabindex="-1">Simulación de colores</h2>
           <div class="lamp-stage" aria-hidden="true">
@@ -65,29 +65,6 @@
           <h2>Tu selección</h2>
           <p id="selectedCount">0 de 12 tonos seleccionados</p>
           <ul id="selectedChips" class="selected-chips" aria-label="Tonos seleccionados"></ul>
-          <div id="designControls" hidden>
-            <label for="pattern">Patrón</label>
-            <select id="pattern">
-              <option value="solid">Color sólido</option>
-              <option value="stripes">Franjas verticales</option>
-              <option value="narrow">Franjas angostas alternadas</option>
-              <option value="mix">Mezcla de dos hilos</option>
-            </select>
-            <div id="solidControls">
-              <label for="solidTone">Tono sólido</label>
-              <select id="solidTone"></select>
-            </div>
-            <fieldset id="mixControls" hidden>
-              <legend>Hilos de la mezcla</legend>
-              <div class="mix-tones">
-                <div><label for="firstTone">Primer hilo</label><select id="firstTone"></select></div>
-                <div><label for="secondTone">Segundo hilo</label><select id="secondTone"></select></div>
-              </div>
-              <label for="ratio">Proporción del primer hilo</label>
-              <input id="ratio" type="range" min="0" max="100" value="50">
-              <output id="ratioOutput" for="ratio">50 % / 50 %</output>
-            </fieldset>
-          </div>
           <div id="shareControls" hidden>
             <p id="contactNote">El número de WhatsApp del catálogo es de prueba y no hay un correo confirmado. Elige el destinatario al abrir la consulta.</p>
             <div class="selection-actions" aria-describedby="contactNote">
@@ -96,7 +73,7 @@
               <a id="emailBtn" class="btn">Correo</a>
             </div>
           </div>
-          <a class="jump-link" href="#searchInput">Volver al catálogo</a>
+          <a class="jump-link desktop-catalog-link" href="#searchInput">Volver al catálogo</a>
         </div>
       </section>
     </div>
@@ -104,10 +81,7 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <div class="footer-identity">
-        <p class="footer-brand">F de Francisca</p>
-        <p id="footerNote"></p>
-      </div>
+      <img class="footer-logo" src="/img/logo_f.png" alt="F de Francisca" />
       <div class="footer-meta">
         <a href="https://www.instagram.com/fdefrancisca.cl/" target="_blank" rel="noopener noreferrer">Instagram · @fdefrancisca.cl</a>
         <p>Catálogo de colores por F de Francisca</p>
@@ -115,6 +89,12 @@
       </div>
     </div>
   </footer>
+
+  <dialog class="preview-dialog" id="previewDialog" aria-labelledby="simulacion">
+    <form method="dialog" class="preview-dialog-actions">
+      <button class="btn" autofocus>Volver a los tonos</button>
+    </form>
+  </dialog>
 
   <p class="toast" id="toast" role="status" aria-atomic="true"></p>
 
