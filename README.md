@@ -60,8 +60,9 @@ antes de marcarlo como pagado. Activa primero las credenciales de prueba.
 Aplica también la migración `003_confirm_order_total.sql`. Configura
 `DATABASE_URL` y `ORDER_ADMIN_PASSWORD` como variables privadas de la Preview,
 limitadas a la rama de gestión. Usa una contraseña aleatoria de al menos
-32 caracteres. Abre `/gestion/pedidos` e ingresa con el usuario `gestion`.
-El panel requiere HTTPS fuera de pruebas locales. Conserva la protección de
+32 caracteres. Abre `/gestion/pedidos` e ingresa en el formulario con el usuario `gestion`.
+La sesión vence a las ocho horas o al cambiar la contraseña.
+El panel requiere HTTPS fuera de pruebas locales. Usa «Cerrar sesión» al terminar. Conserva la protección de
 Preview y configura un límite de intentos en el perímetro antes de habilitar
 el panel públicamente. Esta credencial compartida es para revisión interna.
 

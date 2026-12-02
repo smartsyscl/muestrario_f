@@ -1,11 +1,9 @@
 import type { Metadata } from 'next';
-import { headers } from 'next/headers';
-import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { database } from '../../db';
 import { formatClp } from '../../lamparas';
-import { authorizedAdmin } from '../auth';
-import { confirmOrder } from './actions';
+import { adminConfigured, authorizedAdmin } from '../auth';
+import { confirmOrder, login, logout } from './actions';
 
 export const metadata: Metadata = {
   title: 'Gestión de cotizaciones · F de Francisca',
@@ -35,9 +33,24 @@ const messages: Record<string, string> = {
 export default async function OrdersPage({ searchParams }: {
   searchParams: Promise<{ folio?: string | string[]; resultado?: string | string[] }>;
 }) {
-  if (!authorizedAdmin((await headers()).get('authorization'))) notFound();
-
   const { folio, resultado } = await searchParams;
+  if (!(await authorizedAdmin())) {
+    return (
+      <main className="container management">
+        <section className="management-card management-login">
+          <h1>Acceso a cotizaciones</h1>
+          {adminConfigured() ? (
+            <form className="quote-form" action={login}>
+              <label>Usuario<input name="username" autoComplete="username" required /></label>
+              <label>Contraseña<input name="password" type="password" autoComplete="current-password" required /></label>
+              {resultado === 'acceso' && <p role="alert">Revisa el usuario y la contraseña.</p>}
+              <button className="btn quote-button" type="submit">Ingresar</button>
+            </form>
+          ) : <p role="status">El acceso privado no está habilitado en este despliegue.</p>}
+        </section>
+      </main>
+    );
+  }
   const id = z.uuidv4().safeParse(folio);
   let order: Order | undefined;
   let lookupMessage = folio && !id.success ? 'Revisa el número de pedido e inténtalo nuevamente.' : '';
@@ -63,7 +76,10 @@ export default async function OrdersPage({ searchParams }: {
 
   return (
     <main className="container management">
-      <h1>Gestión de cotizaciones</h1>
+      <div className="management-heading">
+        <h1>Gestión de cotizaciones</h1>
+        <form action={logout}><button className="btn" type="submit">Cerrar sesión</button></form>
+      </div>
       <form className="management-search" action="/gestion/pedidos">
         <label htmlFor="folio">Número de pedido</label>
         <input id="folio" name="folio" type="search" defaultValue={typeof folio === 'string' ? folio : ''}

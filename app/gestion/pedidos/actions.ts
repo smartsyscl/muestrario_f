@@ -1,15 +1,14 @@
 'use server';
 
-import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { database } from '../../db';
-import { authorizedAdmin } from '../auth';
+import { authorizedAdmin, endAdminSession, startAdminSession } from '../auth';
 
 const money = z.string().regex(/^[0-9]{1,9}$/).transform(Number);
 
 export async function confirmOrder(form: FormData) {
-  if (!authorizedAdmin((await headers()).get('authorization'))) throw new Error('Acceso privado.');
+  if (!(await authorizedAdmin())) redirect('/gestion/pedidos');
   const id = z.uuidv4().safeParse(form.get('id'));
   if (!id.success) redirect('/gestion/pedidos');
   const path = `/gestion/pedidos?folio=${id.data}`;
@@ -31,4 +30,14 @@ export async function confirmOrder(form: FormData) {
     redirect(`${path}&resultado=error`);
   }
   redirect(`${path}&resultado=${updated ? 'guardado' : 'estado'}`);
+}
+
+export async function login(form: FormData) {
+  const valid = await startAdminSession(form.get('username'), form.get('password'));
+  redirect(valid ? '/gestion/pedidos' : '/gestion/pedidos?resultado=acceso');
+}
+
+export async function logout() {
+  await endAdminSession();
+  redirect('/gestion/pedidos');
 }
