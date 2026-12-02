@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { Pool } from 'pg';
+import { database } from '../../db';
 import { z } from 'zod';
 import catalog from '../../colores.json';
 import { variants } from '../../lamparas';
@@ -17,8 +17,6 @@ const schema = z.strictObject({
   codes: z.array(z.string().refine(code => availableTones.has(code))).min(1).max(12)
     .refine(codes => new Set(codes).size === codes.length)
 }).refine(data => (data.variantId === 'custom') === Boolean(data.requestedSize));
-
-let pool: Pool | undefined;
 
 function response(data: object, status: number) {
   return Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -79,18 +77,7 @@ export async function POST(request: Request) {
   const hash = createHash('sha256').update(JSON.stringify(identity)).digest('hex');
 
   try {
-    const databaseUrl = new URL(connectionString);
-    if (process.env.NODE_ENV === 'production') databaseUrl.searchParams.set('sslmode', 'verify-full');
-    pool ??= new Pool({
-      connectionString: databaseUrl.toString(),
-      max: 3,
-      connectionTimeoutMillis: 4000,
-      statement_timeout: 5000,
-      idleTimeoutMillis: 10000
-    });
-    // Idle connections can close when a pooled provider scales down.
-    if (!pool.listenerCount('error')) pool.on('error', () => console.error('Conexión de pedidos interrumpida.'));
-    const { rows: [order] } = await pool.query<{ id: string; status: string }>(
+    const { rows: [order] } = await database().query<{ id: string; status: string }>(
       `INSERT INTO public.orders (id, idempotency_key, request_hash, customer_name, customer_email, customer_phone, tones, pattern, lamp_variant, requested_size)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        ON CONFLICT (idempotency_key) DO UPDATE SET idempotency_key = EXCLUDED.idempotency_key

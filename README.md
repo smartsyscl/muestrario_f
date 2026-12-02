@@ -54,3 +54,18 @@ cotizaciones. Para incorporar el pago, confirma el importe final en CLP y
 las condiciones de despacho, guarda el total en el pedido y crea la preferencia
 desde el servidor. Verifica la notificación y consulta el pago en Mercado Pago
 antes de marcarlo como pagado. Activa primero las credenciales de prueba.
+
+## Gestión interna de cotizaciones
+
+Aplica también la migración `003_confirm_order_total.sql`. Configura
+`DATABASE_URL` y `ORDER_ADMIN_PASSWORD` como variables privadas de la Preview,
+limitadas a la rama de gestión. Usa una contraseña aleatoria de al menos
+32 caracteres. Abre `/gestion/pedidos` e ingresa con el usuario `gestion`.
+El panel requiere HTTPS fuera de pruebas locales. Conserva la protección de
+Preview y configura un límite de intentos en el perímetro antes de habilitar
+el panel públicamente. Esta credencial compartida es para revisión interna.
+
+Busca el folio, confirma el precio de la lámpara y el costo de despacho
+en pesos chilenos. Si el despacho es gratis, ingresa cero. El pedido queda
+en `quote_ready` con el importe confirmado. Este paso todavía no genera
+un enlace de Mercado Pago.
