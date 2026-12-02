@@ -1,30 +1,35 @@
 'use client';
 
-import { type FormEvent, type RefObject, useRef, useState } from 'react';
+import { type FormEvent, type RefObject, useEffect, useRef, useState } from 'react';
 import { formatClp, variants } from './lamparas';
 
-export default function QuoteDialog({ dialog, variantId, codes }: {
+export default function QuoteDialog({ dialog, variantId, tones }: {
   dialog: RefObject<HTMLDialogElement | null>;
   variantId: string;
-  codes: string[];
+  tones: { codigo: string; nombre: string; hex: string }[];
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [orderId, setOrderId] = useState('');
+  const [copyStatus, setCopyStatus] = useState('');
+  const confirmationTitle = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (orderId && dialog.current?.open) confirmationTitle.current?.focus();
+  }, [dialog, orderId]);
   const attempt = useRef<{ payload: string; key: string } | null>(null);
   const pending = useRef(false);
   const variant = variants.find(item => item.id === variantId);
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending.current || !codes.length || !variantId) return;
+    if (pending.current || !tones.length || !variantId) return;
     const data = new FormData(event.currentTarget);
     const payload = JSON.stringify({
       name: String(data.get('name')).trim(),
       email: String(data.get('email')).trim(),
       phone: `+569${data.get('phone')}`,
       variantId,
-      codes,
+      codes: tones.map(tone => tone.codigo),
       ...(variantId === 'custom' ? { requestedSize: String(data.get('size')).trim() } : {})
     });
     if (attempt.current?.payload !== payload) attempt.current = { payload, key: crypto.randomUUID() };
@@ -49,46 +54,89 @@ export default function QuoteDialog({ dialog, variantId, codes }: {
     }
   }
 
+  async function copyReference() {
+    try {
+      await navigator.clipboard.writeText(orderId);
+      setCopyStatus('Número copiado.');
+    } catch {
+      setCopyStatus('Selecciona el número para copiarlo manualmente.');
+    }
+  }
+
   return (
-    <dialog ref={dialog} className="preview-dialog quote-dialog" aria-labelledby="quote-title">
-      <form method="dialog" className="preview-dialog-actions">
-        <button className="btn" autoFocus>Volver a la lámpara</button>
-      </form>
-      <section className="quote-content">
-        <h2 id="quote-title">Solicitar cotización</h2>
-        {orderId ? (
-          <div role="status">
-            <p>Guardamos tu solicitud. Te contactaremos para confirmar el precio y la entrega.</p>
-            <p>Número de pedido <strong className="quote-reference">{orderId}</strong></p>
-            <button type="button" className="btn" onClick={() => setOrderId('')}>Nueva solicitud</button>
+    <dialog ref={dialog} className={`preview-dialog quote-dialog${orderId ? ' quote-dialog--confirmed' : ''}`}
+      aria-labelledby="quote-title">
+      {orderId ? (
+        <section className="quote-confirmation">
+          <span className="quote-confirmation-mark" aria-hidden="true">✓</span>
+          <h2 ref={confirmationTitle} id="quote-title" tabIndex={-1}>Cotización recibida</h2>
+          <p>Te contactaremos para confirmar el precio final y la entrega.</p>
+          <div className="quote-ticket">
+            <p>Número de pedido</p>
+            <strong className="quote-reference">{orderId}</strong>
+            <button type="button" className="btn" onClick={copyReference}>Copiar número</button>
+            <p className="quote-copy-status" role="status">{copyStatus}</p>
           </div>
-        ) : (
-          <>
-            <p>{variant ? `${variant.modelName} · ${variant.name} · ${formatClp.format(variant.price)} CLP de referencia` : 'Otro tamaño'}</p>
-            <p>Usaremos tus datos para contactarte por la cotización.</p>
-            <form className="quote-form" onSubmit={send}>
-              {variantId === 'custom' && (
-                <label>Modelo y medidas aproximadas
-                  <textarea name="size" maxLength={300} required />
-                </label>
-              )}
-              <label>Nombre<input name="name" autoComplete="name" maxLength={100} required /></label>
-              <label>Correo electrónico<input name="email" type="email" autoComplete="email" maxLength={254} required /></label>
-              <div>
-                <label htmlFor="quote-phone">Celular</label>
-                <div className="quote-phone"><span aria-hidden="true">+56 9</span>
-                  <input id="quote-phone" name="phone" type="tel" inputMode="numeric" autoComplete="tel-local" pattern="[0-9]{8}" aria-describedby="quote-phone-help" required />
+          <div>
+            <button type="button" className="btn quote-button" onClick={() => {
+              dialog.current?.close();
+              setOrderId('');
+              setCopyStatus('');
+            }}>Volver a la lámpara</button>
+          </div>
+        </section>
+      ) : (
+        <>
+          <form method="dialog" className="preview-dialog-actions quote-nav">
+            <button className="btn" autoFocus>Volver a la lámpara</button>
+          </form>
+          <section className="quote-content">
+            <header>
+              <h2 id="quote-title">Solicitar cotización</h2>
+              <p>Revisa tu selección y déjanos tus datos de contacto.</p>
+            </header>
+            <div className="quote-layout">
+              <section className="quote-summary" aria-labelledby="quote-summary-title">
+                <div className="quote-swatches" aria-hidden="true">
+                  {tones.map(tone => <span key={tone.codigo} style={{ backgroundColor: tone.hex }} />)}
                 </div>
-              </div>
-              <p id="quote-phone-help">Escribe los 8 dígitos que siguen al +56 9.</p>
-              <button type="submit" className="btn quote-button" disabled={busy}>
-                {busy ? 'Guardando…' : 'Enviar solicitud'}
-              </button>
-            </form>
-            {error && <p role="alert">{error}</p>}
-          </>
-        )}
-      </section>
+                <h3 id="quote-summary-title">Tu lámpara</h3>
+                <p className="quote-model">{variant ? `${variant.modelName} · ${variant.name}` : 'A medida'}</p>
+                {variant && <p>{variant.size}</p>}
+                <ul className="quote-tone-list" aria-label="Tonos Cotton seleccionados">
+                  {tones.map(tone => <li key={tone.codigo}>{tone.nombre} <span>#{tone.codigo}</span></li>)}
+                </ul>
+                <div className="quote-total">
+                  <span>{variant ? 'Precio de referencia' : 'Precio'}</span>
+                  <strong>{variant ? `${formatClp.format(variant.price)} CLP` : 'Por cotizar'}</strong>
+                </div>
+              </section>
+              <form className="quote-form" onSubmit={send}>
+                <h3>Datos de contacto</h3>
+                {variantId === 'custom' && (
+                  <label>Modelo y medidas aproximadas
+                    <textarea name="size" maxLength={300} required />
+                  </label>
+                )}
+                <label>Nombre<input name="name" autoComplete="name" maxLength={100} required /></label>
+                <label>Correo electrónico<input name="email" type="email" autoComplete="email" maxLength={254} required /></label>
+                <div>
+                  <label htmlFor="quote-phone">Celular</label>
+                  <div className="quote-phone"><span aria-hidden="true">+56 9</span>
+                    <input id="quote-phone" name="phone" type="tel" inputMode="numeric" autoComplete="tel-local" pattern="[0-9]{8}" aria-describedby="quote-phone-help" required />
+                  </div>
+                  <p id="quote-phone-help">Escribe los 8 dígitos que siguen al +56 9.</p>
+                </div>
+                <p className="quote-note">Al enviar, guardaremos tu solicitud. El precio final y la entrega se confirman después.</p>
+                {error && <p className="quote-error" role="alert">{error}</p>}
+                <button type="submit" className="btn quote-button" disabled={busy}>
+                  {busy ? 'Guardando…' : 'Enviar solicitud'}
+                </button>
+              </form>
+            </div>
+          </section>
+        </>
+      )}
     </dialog>
   );
 }

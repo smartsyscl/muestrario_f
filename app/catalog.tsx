@@ -300,7 +300,7 @@ export default function Catalog({ colors }: { colors: Tone[] }) {
         {previewOpen && <Studio {...studioProps} mobile />}
         {previewOpen && toast}
       </dialog>
-      <QuoteDialog dialog={quoteDialog} variantId={variantId} codes={codes} />
+      <QuoteDialog dialog={quoteDialog} variantId={variantId} tones={tones} />
       {!previewOpen && toast}
     </>
   );
