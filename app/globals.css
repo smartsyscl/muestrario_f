@@ -692,3 +692,23 @@ body:has(.preview-dialog[open]) {
 .preview-dialog .desktop-catalog-link {
   display: none;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .preview-dialog[open] {
+    animation: preview-enter 180ms ease-out;
+  }
+
+  .swatch-card[aria-pressed="true"] .card-indicator {
+    animation: tone-selected 150ms ease-out;
+  }
+}
+
+@keyframes preview-enter {
+  from { transform: translateY(16px); }
+  to { transform: translateY(0); }
+}
+
+@keyframes tone-selected {
+  from { transform: scale(0.88); }
+  to { transform: scale(1); }
+}
