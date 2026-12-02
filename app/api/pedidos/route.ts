@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import { z } from 'zod';
 import catalog from '../../colores.json';
+import { variants } from '../../lamparas';
 
 export const runtime = 'nodejs';
 
@@ -11,9 +12,11 @@ const schema = z.strictObject({
   name: z.string().trim().min(1).max(100).regex(/^[^\u0000-\u001f\u007f]+$/u),
   email: z.string().trim().max(254).pipe(z.email()),
   phone: z.string().regex(/^\+569[0-9]{8}$/),
+  variantId: z.string().refine(id => id === 'custom' || variants.some(variant => variant.id === id)).optional(),
+  requestedSize: z.string().trim().min(1).max(300).optional(),
   codes: z.array(z.string().refine(code => availableTones.has(code))).min(1).max(12)
     .refine(codes => new Set(codes).size === codes.length)
-});
+}).refine(data => (data.variantId === 'custom') === Boolean(data.requestedSize));
 
 let pool: Pool | undefined;
 
@@ -64,14 +67,16 @@ export async function POST(request: Request) {
   }
 
   const parsed = schema.safeParse(body);
-  if (!parsed.success) return response({ error: 'Revisa el nombre, correo, celular y tonos seleccionados.' }, 400);
-  const { name, email, phone, codes } = parsed.data;
+  if (!parsed.success) return response({ error: 'Revisa tus datos de contacto, el modelo y los tonos seleccionados.' }, 400);
+  const { name, email, phone, codes, variantId, requestedSize } = parsed.data;
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) return response({ error: 'El servicio de pedidos no está configurado.' }, 503);
 
   const tones = codes.map(code => availableTones.get(code)!);
   const pattern = tones.length === 1 ? 'solid' : 'vertical-stripes';
-  const hash = createHash('sha256').update(JSON.stringify([name, email, phone, codes])).digest('hex');
+  const variant = variants.find(item => item.id === variantId);
+  const identity = variantId ? [name, email, phone, codes, variantId, requestedSize ?? null] : [name, email, phone, codes];
+  const hash = createHash('sha256').update(JSON.stringify(identity)).digest('hex');
 
   try {
     const databaseUrl = new URL(connectionString);
@@ -86,12 +91,12 @@ export async function POST(request: Request) {
     // Idle connections can close when a pooled provider scales down.
     if (!pool.listenerCount('error')) pool.on('error', () => console.error('Conexión de pedidos interrumpida.'));
     const { rows: [order] } = await pool.query<{ id: string; status: string }>(
-      `INSERT INTO public.orders (id, idempotency_key, request_hash, customer_name, customer_email, customer_phone, tones, pattern)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      `INSERT INTO public.orders (id, idempotency_key, request_hash, customer_name, customer_email, customer_phone, tones, pattern, lamp_variant, requested_size)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        ON CONFLICT (idempotency_key) DO UPDATE SET idempotency_key = EXCLUDED.idempotency_key
          WHERE orders.request_hash = EXCLUDED.request_hash
        RETURNING id, status`,
-      [randomUUID(), key.data, hash, name, email, phone, JSON.stringify(tones), pattern]
+      [randomUUID(), key.data, hash, name, email, phone, JSON.stringify(tones), pattern, variant ? JSON.stringify(variant) : null, requestedSize ?? null]
     );
     if (!order) return response({ error: 'Este intento ya se usó con otro pedido.' }, 409);
     return response({ orderId: order.id, status: order.status }, 200);

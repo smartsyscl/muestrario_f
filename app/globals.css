@@ -712,3 +712,98 @@ body:has(.preview-dialog[open]) {
   from { transform: scale(0.88); }
   to { transform: scale(1); }
 }
+
+.lamp-option, .quote-form label {
+  display: grid;
+  gap: 4px;
+  font-weight: 700;
+}
+
+.lamp-option select, .quote-form input, .quote-form textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid #856e56;
+  border-radius: 8px;
+  background: #fffaf3;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+
+.lamp-price {
+  margin-top: 6px;
+}
+
+.lamp--techo .lamp-shade, .lamp--base-cilindrica .lamp-shade, .lamp--pie .lamp-shade {
+  border-radius: 12% / 18%;
+}
+
+.lamp--techo .lamp-stem {
+  grid-row: 1;
+  height: 36px;
+  width: 4px;
+}
+
+.lamp--techo .lamp-base {
+  display: none;
+}
+
+.lamp--pie .lamp-stem {
+  height: clamp(68px, 9vw, 110px);
+}
+
+.lamp--base-conica .lamp-shade {
+  clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%);
+  border-radius: 0;
+}
+
+.quote-content, .quote-form {
+  display: grid;
+  gap: 12px;
+}
+
+.quote-content {
+  padding: 0 18px 22px;
+}
+
+.quote-form {
+  margin-top: 4px;
+}
+
+.quote-phone {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.quote-phone > span {
+  flex: none;
+}
+
+.quote-reference {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.quote-button {
+  background: #e3adec;
+  border-color: #503824;
+  color: #503824;
+}
+
+.quote-button:hover {
+  background: #edc0f3;
+}
+
+.quote-button:disabled {
+  opacity: 0.7;
+}
+
+@media (min-width: 741px) {
+  .quote-dialog {
+    inset: 0;
+    margin: auto;
+    border-radius: 20px;
+  }
+}

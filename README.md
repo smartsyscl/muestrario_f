@@ -27,8 +27,8 @@ El muestrario no requiere variables de entorno. El diseño de pedidos, almacenam
 
 ## Pedidos de cotización
 
-La rama `backend` añade `POST /api/pedidos`. Para probarla, crea una base
-PostgreSQL de Preview independiente, aplica [la migración](db/migrations/001_create_orders.sql)
+El servidor ofrece `POST /api/pedidos`. Para probarla, crea una base
+PostgreSQL de Preview independiente, aplica [las migraciones](db/migrations) en orden
 con un rol de migración y configura `DATABASE_URL` en Vercel para Preview. Usa
 una conexión con TLS y verificación de certificado, y un rol de aplicación
 con acceso de inserción, lectura y actualización de `public.orders`.
@@ -42,4 +42,15 @@ con datos distintos devuelve 409. La respuesta devuelve `orderId` y
 
 Mantén la Preview protegida mientras se prueba. Antes de habilitar el endpoint
 al público, configura límites de frecuencia para `POST /api/pedidos` en
-el perímetro. El formulario y la consulta de pedidos se integrarán por separado.
+el perímetro. La consulta de pedidos requiere acceso autorizado a la base.
+
+El configurador envía `variantId` con el identificador de una variante o
+`custom` junto a `requestedSize`. El servidor toma el precio de referencia
+del catálogo y guarda una copia de la variante. Los pedidos antiguos conservan
+su formato.
+
+La pasarela elegida es **Mercado Pago Checkout Pro**. Esta versión guarda
+cotizaciones. Para incorporar el pago, confirma el importe final en CLP y
+las condiciones de despacho, guarda el total en el pedido y crea la preferencia
+desde el servidor. Verifica la notificación y consulta el pago en Mercado Pago
+antes de marcarlo como pagado. Activa primero las credenciales de prueba.

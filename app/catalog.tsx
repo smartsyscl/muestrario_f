@@ -1,6 +1,8 @@
 'use client';
 
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { formatClp, models, variants } from './lamparas';
+import QuoteDialog from './quote-dialog';
 
 type Tone = {
   codigo: string;
@@ -32,19 +34,36 @@ function shadeColor(tones: Tone[]) {
   return `linear-gradient(to right, ${bands.join(', ')})`;
 }
 
-function Studio({ tones, mobile = false, remove, copy }: {
+function Studio({ tones, mobile = false, remove, copy, variantId, setVariant, quote }: {
   tones: Tone[];
   mobile?: boolean;
   remove: (tone: Tone) => void;
   copy: () => void;
+  variantId: string;
+  setVariant: (value: string) => void;
+  quote: () => void;
 }) {
   const headingId = mobile ? 'simulacion-movil' : 'simulacion';
+  const variant = variants.find(item => item.id === variantId);
   return (
     <section className="studio" aria-labelledby={headingId}>
       <figure className="lamp-preview">
         <h2 id={headingId} tabIndex={-1}>Simulación de colores</h2>
+        <label className="lamp-option">
+          Modelo y tamaño
+          <select value={variantId} onChange={event => setVariant(event.target.value)}>
+            <option value="">Elige una lámpara</option>
+            {models.map(model => (
+              <optgroup key={model.id} label={model.name}>
+                {model.variants.map(item => <option key={item.id} value={item.id}>{item.name} · {item.size}</option>)}
+              </optgroup>
+            ))}
+            <option value="custom">Otro tamaño · Solicitar cotización</option>
+          </select>
+        </label>
+        {variant && <p className="lamp-price">Precio de referencia: {formatClp.format(variant.price)} CLP</p>}
         <div className="lamp-stage" aria-hidden="true">
-          <div className="lamp">
+          <div className={`lamp ${variant ? `lamp--${variant.modelId}` : ''}`}>
             <div className="lamp-shade" style={{ '--shade': shadeColor(tones) } as CSSProperties} />
             <div className="lamp-stem" />
             <div className="lamp-base" />
@@ -78,6 +97,7 @@ function Studio({ tones, mobile = false, remove, copy }: {
         {tones.length > 0 && (
           <div className="share-controls">
             <button type="button" className="btn" onClick={copy}>Copiar lista</button>
+            {variantId && <button type="button" className="btn quote-button" onClick={quote}>Solicitar cotización</button>}
           </div>
         )}
         <a className="jump-link desktop-catalog-link" href="#searchInput">Volver al catálogo</a>
@@ -88,6 +108,8 @@ function Studio({ tones, mobile = false, remove, copy }: {
 
 export default function Catalog({ colors }: { colors: Tone[] }) {
   const [codes, setCodes] = useState<string[]>([]);
+  const [variantId, setVariant] = useState('');
+  const quoteDialog = useRef<HTMLDialogElement>(null);
   const [family, setFamily] = useState('Todos');
   const [query, setQuery] = useState('');
   const [notice, setNotice] = useState({ text: '', visible: false });
@@ -164,6 +186,8 @@ export default function Catalog({ colors }: { colors: Tone[] }) {
     }
   }
 
+  const quote = () => quoteDialog.current?.showModal();
+  const studioProps = { tones, remove: toggleTone, copy: copySelection, variantId, setVariant, quote };
   const toast = <p className={notice.visible ? 'toast show' : 'toast'} role="status" aria-atomic="true">{notice.text}</p>;
 
   return (
@@ -249,7 +273,7 @@ export default function Catalog({ colors }: { colors: Tone[] }) {
             </section>
           </section>
 
-          <Studio tones={tones} remove={toggleTone} copy={copySelection} />
+          <Studio {...studioProps} />
         </div>
       </main>
 
@@ -273,9 +297,10 @@ export default function Catalog({ colors }: { colors: Tone[] }) {
         <form method="dialog" className="preview-dialog-actions">
           <button className="btn" autoFocus>Volver a los tonos</button>
         </form>
-        {previewOpen && <Studio tones={tones} mobile remove={toggleTone} copy={copySelection} />}
+        {previewOpen && <Studio {...studioProps} mobile />}
         {previewOpen && toast}
       </dialog>
+      <QuoteDialog dialog={quoteDialog} variantId={variantId} codes={codes} />
       {!previewOpen && toast}
     </>
   );
