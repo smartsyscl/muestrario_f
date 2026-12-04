@@ -1,11 +1,44 @@
 'use client';
 import { useState, useTransition } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useRef } from 'react';
 import { models, variants, formatClp } from '../../../lamparas';
 import { ToneEditor } from '../tone-editor';
 
 import { createManual } from './action';
 
-export function ManualForm({ requestKey }: { requestKey: string }) {
+type Created = { id: string; folio: string };
+
+export function ManualEntry() {
+  const [key,setKey] = useState('');
+  const [open,setOpen] = useState(false);
+  const [created,setCreated] = useState<Created | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const router = useRouter();
+  return <>
+    <div className="management-heading"><h2>Pedidos</h2>
+      <button className="btn quote-button" ref={trigger} aria-expanded={open} aria-controls="manual-entry" onClick={() => {
+        if (!key) setKey(crypto.randomUUID());
+        setCreated(null);
+        setOpen(!open);
+      }}>{open ? 'Ocultar formulario' : 'Crear pedido'}</button>
+    </div>
+    <div role="status">{created && <p className="manual-receipt">Pedido {created.folio} creado. <Link href={'/gestion/pedidos?folio='+created.id}>Ver detalle</Link></p>}</div>
+    <div hidden={!open} id="manual-entry" className="manual-page manual-inline">
+      {key && <ManualForm requestKey={key} onCreated={order => {
+        setCreated(order);
+        setKey('');
+        setOpen(false);
+        trigger.current?.focus();
+        router.refresh();
+      }} />}
+    </div>
+  </>;
+}
+
+export function ManualForm({ requestKey, onCreated }: { requestKey: string; onCreated?: (order: Created) => void }) {
+  const router = useRouter();
   const [model,setModel] = useState('');
   const [paid,setPaid] = useState(false);
   const [error,setError] = useState('');
@@ -14,14 +47,19 @@ export function ManualForm({ requestKey }: { requestKey: string }) {
   return <form className="quote-form" onSubmit={event => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    startTransition(async () => setError(await createManual(form)));
+    startTransition(async () => {
+      const result = await createManual(form);
+      if (typeof result === 'string') setError(result);
+      else if (onCreated) onCreated(result);
+      else router.push('/gestion/pedidos?folio='+result.id);
+    });
   }}>
     <input type="hidden" name="key" value={requestKey} />
     <section className="management-card"><h2>Cliente</h2>
       <label>Nombre<input name="name" required maxLength={100} /></label>
       <label>Instagram<input name="instagram" required placeholder="@usuario" autoCapitalize="none" /></label>
-      <label>Correo electrónico (opcional)<input type="email" name="email" /></label>
-      <label>Celular (opcional)<input type="tel" name="phone" placeholder="+56912345678" pattern="[+]569[0-9]{8}" /></label>
+      <details className="manual-extra"><summary>Agregar correo o celular</summary><label>Correo electrónico (opcional)<input type="email" name="email" /></label>
+      <label>Celular (opcional)<input type="tel" name="phone" placeholder="+56912345678" pattern="[+]569[0-9]{8}" /></label></details>
     </section>
     <section className="management-card"><h2>Lámpara</h2>
       <label>Modelo y tamaño<select required name="variant" value={model} onChange={e=>setModel(e.target.value)}>
@@ -43,6 +81,6 @@ export function ManualForm({ requestKey }: { requestKey: string }) {
       </>}
     </section>
     {error && <p role="alert">{error}</p>}
-    <button className="btn quote-button" disabled={pending}>{pending ? "Guardando…" : "Crear pedido"}</button>
+    <button className="btn quote-button" disabled={pending}>{pending ? "Guardando…" : "Guardar pedido"}</button>
   </form>;
 }
