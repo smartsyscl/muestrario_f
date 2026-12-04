@@ -2,18 +2,27 @@
 
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
+import catalog from '../../colores.json';
+import { todaySql, labels } from './workshop';
 import { database } from '../../db';
 import { authorizedAdmin, endAdminSession, startAdminSession } from '../auth';
 
-const money = z.string().regex(/^[0-9]{1,9}$/).transform(Number);
+const money = z
+  .string()
+  .regex(/^[0-9]{1,9}$/)
+  .transform(Number);
 
 export async function confirmOrder(form: FormData) {
   if (!(await authorizedAdmin())) redirect('/gestion/pedidos');
   const id = z.uuidv4().safeParse(form.get('id'));
   if (!id.success) redirect('/gestion/pedidos');
   const path = `/gestion/pedidos?folio=${id.data}`;
-  const item = money.pipe(z.number().int().min(1).max(100000000)).safeParse(form.get('item'));
-  const shipping = money.pipe(z.number().int().min(0).max(100000000)).safeParse(form.get('shipping'));
+  const item = money
+    .pipe(z.number().int().min(1).max(100000000))
+    .safeParse(form.get('item'));
+  const shipping = money
+    .pipe(z.number().int().min(0).max(100000000))
+    .safeParse(form.get('shipping'));
   if (!item.success || !shipping.success) redirect(`${path}&resultado=importe`);
 
   let updated = false;
@@ -33,11 +42,139 @@ export async function confirmOrder(form: FormData) {
 }
 
 export async function login(form: FormData) {
-  const valid = await startAdminSession(form.get('username'), form.get('password'));
+  const valid = await startAdminSession(
+    form.get('username'),
+    form.get('password')
+  );
   redirect(valid ? '/gestion/pedidos' : '/gestion/pedidos?resultado=acceso');
 }
 
 export async function logout() {
   await endAdminSession();
   redirect('/gestion/pedidos');
+}
+
+export async function updateWorkshop(form: FormData) {
+  if (!(await authorizedAdmin())) redirect('/gestion/pedidos');
+  const id = z.uuidv4().parse(form.get('id'));
+  const path = `/gestion/pedidos?folio=${id}&resultado=`;
+  const revision = z.coerce
+    .number()
+    .int()
+    .nonnegative()
+    .parse(form.get('revision'));
+  const action = form.get('operation');
+  const reason = String(form.get('reason') ?? '')
+    .trim()
+    .slice(0, 300);
+  const date = String(form.get('date') ?? '');
+  let assignment: string;
+  let condition: string;
+  let value: string | number | null = null;
+  let event: string;
+  let previous = 'NULL::text';
+  switch (action) {
+    case 'instagram':
+      value = String(form.get('instagram') ?? '')
+        .trim()
+        .replace(/^@/, '')
+        .toLowerCase();
+      if (!/^[a-z0-9._]{1,30}$/.test(value)) redirect(path + 'datos');
+      assignment = 'instagram=$3';
+      condition = 'instagram IS DISTINCT FROM $3';
+      previous = 'instagram';
+      event = 'Instagram actualizado';
+      break;
+    case 'deposit':
+      if (!z.iso.date().safeParse(date).success) redirect(path + 'datos');
+      value = date;
+      assignment =
+        "production_stage='making', deposited_on=$3::text::date, deposit_clp=(item_clp+shipping_clp+1)/2, delivery_date=$3::text::date+14, color_deadline=$3::text::date+7";
+      condition = `status='quote_ready' AND production_stage IS NULL AND $3::text::date <= ${todaySql}`;
+      event = 'Abono del 50 % recibido';
+      break;
+    case 'schedule':
+      if (!reason || !z.iso.date().safeParse(date).success)
+        redirect(path + 'datos');
+      value = date;
+      assignment = `delivery_date=$3::text::date, color_deadline=CASE WHEN color_deadline < ${todaySql} AND $6::boolean=false THEN least(color_deadline,$3::text::date-7) ELSE $3::text::date-7 END`;
+      condition = `production_stage IN ('making','ready') AND $3::text::date >= GREATEST(deposited_on,${todaySql}) AND $3::text::date <> delivery_date`;
+      previous = 'delivery_date::text';
+      event = 'Entrega reprogramada';
+      break;
+    case 'colors': {
+      const codes = String(form.get('codes') ?? '')
+        .trim()
+        .split(/[\s,]+/);
+      const tones = codes.map((code) =>
+        catalog.colores.find((t) => t.codigo === code && t.disponible)
+      );
+      if (
+        codes.length > 12 ||
+        new Set(codes).size !== codes.length ||
+        tones.some((t) => !t)
+      )
+        redirect(path + 'datos');
+      value = JSON.stringify(tones);
+      assignment =
+        "tones=$3::text::jsonb, pattern=CASE WHEN jsonb_array_length($3::text::jsonb)=1 THEN 'solid' ELSE 'vertical-stripes' END";
+      condition = `production_stage IS DISTINCT FROM 'delivered' AND (color_deadline IS NULL OR color_deadline >= ${todaySql})`;
+      previous = 'tones::text';
+      event = 'Cambio de colores sin costo';
+      break;
+    }
+    case 'adjust':
+      value = Number(form.get('amount'));
+      if (
+        !reason ||
+        !Number.isInteger(value) ||
+        !value ||
+        Math.abs(value) > 100000000
+      )
+        redirect(path + 'datos');
+      assignment = 'adjustment_clp=adjustment_clp+$3::text::integer';
+      condition =
+        "production_stage IN ('making','ready') AND item_clp+shipping_clp+adjustment_clp+$3::text::integer BETWEEN deposit_clp+balance_received AND 200000000";
+      event = 'Ajuste al saldo';
+      break;
+    case 'balance':
+      assignment =
+        'balance_received=item_clp+shipping_clp+adjustment_clp-deposit_clp';
+      condition =
+        'deposit_clp IS NOT NULL AND item_clp+shipping_clp+adjustment_clp>deposit_clp+balance_received';
+      event = 'Saldo recibido';
+      break;
+    case 'ready':
+    case 'delivered':
+      value = action;
+      assignment = 'production_stage=$3';
+      condition =
+        action === 'ready'
+          ? "production_stage='making'"
+          : "production_stage='ready'";
+      event = labels[action];
+      break;
+    default:
+      redirect(path + 'datos');
+  }
+  let changed = false;
+  try {
+    const result = await database().query(
+      `UPDATE public.orders SET ${assignment}, revision=revision+1,
+       history=history || jsonb_build_array(jsonb_build_object('event',$4::text,'at',now(),'value',$3::text,'previous',${previous},'reason',$5::text))
+       WHERE id=$1 AND revision=$2 AND (${condition}) `,
+      [
+        id,
+        revision,
+        value,
+        event,
+        reason,
+        ...(action === 'schedule' ? [form.get('reopen') === 'on'] : [])
+      ]
+    );
+    changed = result.rowCount === 1;
+  } catch {
+    redirect(path + 'error');
+  }
+  redirect(path + (changed ? 'actualizado' : 'conflicto'));
 }

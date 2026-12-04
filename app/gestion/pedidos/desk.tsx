@@ -1,0 +1,324 @@
+import Link from 'next/link';
+import { database } from '../../db';
+import { displayDate, offsetDate, monday, labels, todaySql } from './workshop';
+import { z } from 'zod';
+
+type Row = {
+  id: string;
+  ref: string;
+  customer_name: string;
+  instagram: string | null;
+  model: string;
+  state: string;
+  due: string | null;
+  cutoff: string | null;
+  tones: { nombre: string }[];
+};
+const fields = `id, 'FF-'||order_number AS ref, customer_name, instagram,
+ coalesce((lamp_variant->>'modelName')||' '||(lamp_variant->>'name'),requested_size,'Lámpara a medida') AS model,
+ coalesce(production_stage,status) AS state, delivery_date::text AS due,color_deadline::text AS cutoff, tones`;
+const base = '/gestion/pedidos';
+function rows(where: string, values: unknown[], sort: string) {
+  return database()
+    .query<Row>(
+      `SELECT ${fields} FROM public.orders WHERE ${where} ORDER BY ${sort}`,
+      values
+    )
+    .then((r) => r.rows);
+}
+
+function Orders({
+  items,
+  empty,
+  notice
+}: {
+  items: Row[];
+  empty: string;
+  notice?: (r: Row) => string;
+}) {
+  return items.length ? (
+    <ul className="work-list">
+      {items.map((row) => (
+        <li key={row.id}>
+          <Link href={base + '?folio=' + row.id}>
+            <span>
+              <strong>{row.customer_name}</strong>{' '}
+              {row.instagram && '@' + row.instagram}
+            </span>
+            <small>
+              {row.ref} · {row.model}
+            </small>
+            <span>
+              {notice?.(row) ??
+                [labels[row.state], row.due && displayDate(row.due)]
+                  .filter(Boolean)
+                  .join(' · ')}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <p>{empty}</p>
+  );
+}
+
+export type Params = {
+  folio?: string;
+  resultado?: string;
+  vista?: string;
+  q?: string;
+  semana?: string;
+  pagina?: string;
+  estado?: string;
+  mes?: string;
+};
+export async function Desk({ params }: { params: Params }) {
+  const view = params.vista;
+  const today = (
+    await database().query<{ day: string }>(`SELECT ${todaySql}::text AS day`)
+  ).rows[0].day;
+  const anchor = z.iso.date().safeParse(params.semana);
+  const start = monday(
+    view === 'agenda' && anchor.success ? anchor.data : today
+  );
+  const end = offsetDate(start, 6);
+  if (view === 'pedidos') {
+    const search = String(params.q ?? '')
+      .trim()
+      .slice(0, 100)
+      .replace(/^@/, '');
+    const page = Math.min(
+      100000,
+      Math.max(1, parseInt(params.pagina ?? '1') || 1)
+    );
+    const state = Object.hasOwn(labels, params.estado ?? '')
+      ? params.estado
+      : '';
+    const items = await rows(
+      `(strpos(lower(customer_name),lower($1))>0 OR strpos(lower(instagram),lower($1))>0 OR lower('FF-'||order_number)=lower($1) OR id::text=$1) AND ($2='' OR coalesce(production_stage,status)=$2)`,
+      [search, state],
+      'created_at DESC,id LIMIT 21 OFFSET ' + (page - 1) * 20
+    );
+    const pagelink = (n: number) =>
+      base +
+      '?' +
+      new URLSearchParams({
+        vista: 'pedidos',
+        q: search,
+        estado: state ?? '',
+        pagina: String(n)
+      });
+    return (
+      <section>
+        <h2>Pedidos</h2>
+        <form className="quote-form" action={base}>
+          <input type="hidden" name="vista" value="pedidos" />
+          <label>
+            Nombre, Instagram o número
+            <input type="search" name="q" defaultValue={search} />
+          </label>
+          <label>
+            Estado
+            <select name="estado" defaultValue={state}>
+              <option value="">Todos</option>
+              {Object.entries(labels).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button className="btn">Buscar pedidos</button>
+        </form>
+        <Orders
+          items={items.slice(0, 20)}
+          empty="No hay pedidos con esta búsqueda."
+        />
+        {page > 1 && <Link href={pagelink(page - 1)}>Anterior</Link>}{' '}
+        {items.length > 20 && <Link href={pagelink(page + 1)}>Siguiente</Link>}
+      </section>
+    );
+  }
+  if (view === 'agenda' && params.mes === '1') {
+    const first = (anchor.success ? anchor.data : today).slice(0, 7) + '-01';
+    const after = offsetDate(first, 32).slice(0, 7) + '-01';
+    const nextMonth = base + '?vista=agenda&mes=1&semana=';
+    const planned = await rows(
+      "production_stage IN ('making','ready') AND delivery_date >= $1 AND delivery_date < $2",
+      [first, after],
+      'delivery_date,order_number'
+    );
+    const days = Number(offsetDate(after, -1).slice(-2));
+    return (
+      <section>
+        <h2>Calendario de entregas</h2>
+        <p>
+          {new Intl.DateTimeFormat('es-CL', {
+            month: 'long',
+            year: 'numeric',
+            timeZone: 'UTC'
+          }).format(new Date(first + 'T12:00Z'))}
+        </p>
+        <nav className="week-nav" aria-label="Cambiar mes">
+          <Link href={nextMonth + offsetDate(first, -1)}>Anterior</Link>
+          <Link href={base + '?vista=agenda'}>Esta semana</Link>
+          <Link href={nextMonth + after}>Siguiente</Link>
+        </nav>
+        <div className="work-month">
+          {['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'].map((day) => (
+            <strong key={day}>{day}</strong>
+          ))}
+          {Array.from({ length: days }, (_, i) => {
+            const date = offsetDate(first, i);
+            const count = planned.filter((o) => o.due === date).length;
+            return (
+              <Link
+                key={date}
+                style={
+                  i === 0
+                    ? {
+                        gridColumnStart:
+                          ((new Date(first + 'T12:00Z').getUTCDay() + 6) % 7) +
+                          1
+                      }
+                    : undefined
+                }
+                aria-label={
+                  displayDate(date) + ', ' + count + ' entregas. Ver semana'
+                }
+                href={base + '?vista=agenda&semana=' + date}
+              >
+                {i + 1}
+                {count > 0 && <small>{count}</small>}
+              </Link>
+            );
+          })}
+        </div>
+        <Orders items={planned} empty="Sin entregas previstas este mes." />
+      </section>
+    );
+  }
+  const deliveries = await rows(
+    "production_stage IN ('making','ready') AND delivery_date BETWEEN $1 AND $2",
+    [start, end],
+    'delivery_date,order_number'
+  );
+  if (view === 'agenda') {
+    const materials = new Map<string, Row[]>();
+    const making = await rows(
+      "production_stage='making' AND deposited_on <= $2 AND delivery_date >= $1",
+      [start, end],
+      'delivery_date,order_number'
+    );
+    for (const order of making)
+      for (const tone of order.tones) {
+        const key = order.model + ' · ' + tone.nombre;
+        materials.set(key, [...(materials.get(key) ?? []), order]);
+      }
+    return (
+      <section>
+        <h2>Agenda semanal</h2>
+        <Link href={base + '?vista=agenda&mes=1&semana=' + start}>
+          Ver mes completo
+        </Link>
+        <p>
+          {displayDate(start)} al {displayDate(end)}
+        </p>
+        <nav className="week-nav" aria-label="Cambiar semana">
+          {[
+            [-7, 'Anterior'],
+            [0, 'Esta semana'],
+            [7, 'Siguiente']
+          ].map(([days, label]) => (
+            <Link
+              key={label}
+              href={
+                base +
+                '?vista=agenda&semana=' +
+                offsetDate(days === 0 ? monday(today) : start, Number(days))
+              }
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <Orders
+          items={deliveries}
+          empty="Sin entregas agendadas esta semana."
+        />
+        <h3>Materiales de la semana</h3>
+        {materials.size ? (
+          <ul>
+            {Array.from(materials, ([key, group]) => (
+              <li key={key}>
+                <details>
+                  <summary>
+                    {key} ({group.length})
+                  </summary>
+                  <Orders items={group} empty="" />
+                </details>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>Sin materiales pendientes para esta semana.</p>
+        )}
+      </section>
+    );
+  }
+  const [recent, newCount, alerts, next] = await Promise.all([
+    rows('true', [], 'created_at DESC,id LIMIT 10'),
+    database().query(
+      "SELECT count(*) AS n FROM public.orders WHERE status='quote_requested'"
+    ),
+    rows(
+      `production_stage IN ('making','ready') AND (delivery_date < $1::date OR (production_stage='making' AND delivery_date <= $1::date+1) OR color_deadline BETWEEN $1::date AND $1::date+1)`,
+      [today],
+      'delivery_date,order_number'
+    ),
+    deliveries.length
+      ? []
+      : rows(
+          "production_stage IN ('making','ready') AND delivery_date>$1",
+          [end],
+          'delivery_date,order_number LIMIT 1'
+        )
+  ]);
+  return (
+    <>
+      <section className="work-lead">
+        <h2>
+          {deliveries.length ? 'Entregas de esta semana' : 'Próxima entrega'}
+        </h2>
+        <Orders
+          items={deliveries.length ? deliveries : next}
+          empty="Aún no hay entregas agendadas."
+        />
+      </section>
+      <section>
+        <h2>Requieren atención</h2>
+        <Orders
+          items={alerts}
+          empty="El taller está al día."
+          notice={(r) =>
+            r.due! < today
+              ? 'Entrega vencida · ' + displayDate(r.due!)
+              : r.state === 'making' && r.due! <= offsetDate(today, 1)
+                ? 'Entrega próxima en fabricación · ' + displayDate(r.due!)
+                : 'Cierra el cambio de colores · ' + displayDate(r.cutoff!)
+          }
+        />
+      </section>
+      <section>
+        <Link href={base + '?vista=pedidos&estado=quote_requested'}>
+          <strong>{newCount.rows[0].n} cotizaciones nuevas</strong>
+        </Link>
+      </section>
+      <section>
+        <h2>Últimos 10 pedidos</h2>
+        <Orders items={recent} empty="Aquí aparecerá la primera cotización." />
+      </section>
+    </>
+  );
+}

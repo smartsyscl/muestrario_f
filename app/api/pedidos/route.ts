@@ -10,6 +10,7 @@ const maxBodyBytes = 4096;
 const availableTones = new Map(catalog.colores.filter(tone => tone.disponible).map(tone => [tone.codigo, tone]));
 const schema = z.strictObject({
   name: z.string().trim().min(1).max(100).regex(/^[^\u0000-\u001f\u007f]+$/u),
+  instagram: z.string().trim().regex(/^@?[A-Za-z0-9._]{1,30}$/).optional(),
   email: z.string().trim().max(254).pipe(z.email()),
   phone: z.string().regex(/^\+569[0-9]{8}$/),
   variantId: z.string().refine(id => id === 'custom' || variants.some(variant => variant.id === id)).optional(),
@@ -66,7 +67,7 @@ export async function POST(request: Request) {
 
   const parsed = schema.safeParse(body);
   if (!parsed.success) return response({ error: 'Revisa tus datos de contacto, el modelo y los tonos seleccionados.' }, 400);
-  const { name, email, phone, codes, variantId, requestedSize } = parsed.data;
+  const { name, email, phone, codes, variantId, requestedSize, instagram } = parsed.data;
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) return response({ error: 'El servicio de pedidos no está configurado.' }, 503);
 
@@ -74,19 +75,20 @@ export async function POST(request: Request) {
   const pattern = tones.length === 1 ? 'solid' : 'vertical-stripes';
   const variant = variants.find(item => item.id === variantId);
   const identity = variantId ? [name, email, phone, codes, variantId, requestedSize ?? null] : [name, email, phone, codes];
+  if (instagram) identity.push(instagram.replace(/^@/, "").toLowerCase());
   const hash = createHash('sha256').update(JSON.stringify(identity)).digest('hex');
 
   try {
-    const { rows: [order] } = await database().query<{ id: string; status: string }>(
-      `INSERT INTO public.orders (id, idempotency_key, request_hash, customer_name, customer_email, customer_phone, tones, pattern, lamp_variant, requested_size)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+    const { rows: [order] } = await database().query<{ id: string; order_number: string; status: string }>(
+      `INSERT INTO public.orders (id, idempotency_key, request_hash, customer_name, customer_email, customer_phone, tones, pattern, lamp_variant, requested_size, instagram)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        ON CONFLICT (idempotency_key) DO UPDATE SET idempotency_key = EXCLUDED.idempotency_key
          WHERE orders.request_hash = EXCLUDED.request_hash
-       RETURNING id, status`,
-      [randomUUID(), key.data, hash, name, email, phone, JSON.stringify(tones), pattern, variant ? JSON.stringify(variant) : null, requestedSize ?? null]
+       RETURNING id, order_number, status`,
+      [randomUUID(), key.data, hash, name, email, phone, JSON.stringify(tones), pattern, variant ? JSON.stringify(variant) : null, requestedSize ?? null, instagram?.replace(/^@/, "").toLowerCase() ?? null]
     );
     if (!order) return response({ error: 'Este intento ya se usó con otro pedido.' }, 409);
-    return response({ orderId: order.id, status: order.status }, 200);
+    return response({ orderId: order.id, reference: `FF-${order.order_number}`, status: order.status }, 200);
   } catch {
     console.error('No se pudo guardar la solicitud de cotización.');
     return response({ error: 'El servicio de pedidos no está disponible. Vuelve a intentar.' }, 503);
