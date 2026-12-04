@@ -16,7 +16,7 @@ const fields = z.object({
   phone: z.string().regex(/^(?:\+569\d{8})?$/),
   variant: z.string(), codes: z.string().max(100),
 });
-export async function createManual(form: FormData): Promise<string> {
+export async function createManual(form: FormData): Promise<string | { id: string; folio: string }> {
   if (!(await authorizedAdmin())) redirect('/gestion/pedidos');
   const parsed = fields.safeParse(Object.fromEntries(form));
   if (!parsed.success) return 'Revisa los datos de contacto.';
@@ -37,7 +37,7 @@ export async function createManual(form: FormData): Promise<string> {
   const freight = paid ? shipping.data : null;
   const received = paid ? date.data : null;
   const hash = createHash('sha256').update(JSON.stringify(['manual',data,size,price,freight,received])).digest('hex');
-  let id: string;
+
   try {
     const result = await database().query(`
       INSERT INTO public.orders (id,idempotency_key,request_hash,customer_name,instagram,customer_email,customer_phone,
@@ -50,11 +50,11 @@ export async function createManual(form: FormData): Promise<string> {
         jsonb_build_array(jsonb_build_object('event','Pedido creado manualmente','at',now())) ||
         CASE WHEN $14::date IS NULL THEN '[]'::jsonb ELSE jsonb_build_array(jsonb_build_object('event','Abono del 50 % recibido','at',now(),'value',$14::date)) END)
       ON CONFLICT (idempotency_key) DO UPDATE SET idempotency_key=excluded.idempotency_key
-        WHERE orders.request_hash=excluded.request_hash RETURNING id`,
+        WHERE orders.request_hash=excluded.request_hash RETURNING id, order_number`,
       [randomUUID(),data.key,hash,data.name,data.instagram.replace(/^@/,'').toLowerCase(),data.email || null,data.phone || null,
        model ? JSON.stringify(model) : null,size || null,JSON.stringify(tones),tones.length===1?'solid':'vertical-stripes',price,freight,received]);
     if (!result.rows.length) return 'Este formulario ya se usó. Revisa la lista de pedidos.';
-    id = result.rows[0].id;
+    return { id: result.rows[0].id, folio: 'FF-' + result.rows[0].order_number };
   } catch { return 'No pudimos guardar el pedido. Vuelve a intentarlo.'; }
-  redirect('/gestion/pedidos?folio='+id);
+
 }

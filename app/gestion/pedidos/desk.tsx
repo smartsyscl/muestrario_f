@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ManualEntry } from './nuevo/form';
 import Form from 'next/form';
 import { StageBadge } from './stage';
 import { formatClp } from '../../lamparas';
@@ -179,7 +180,7 @@ export async function Desk({ params }: { params: Params }) {
       });
     return (
       <section>
-        <div className="management-heading"><h2>Pedidos</h2><Link className="btn quote-button" href={base + "/nuevo"}>Crear pedido</Link></div>
+        <ManualEntry />
         <Form className="ledger-search quote-form" action={base}>
           <input type="hidden" name="estado" value={state} />
           <input type="hidden" name="vista" value="pedidos" />
