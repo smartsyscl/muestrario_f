@@ -92,10 +92,12 @@ export function ToneEditor({ initial, embedded = false }: { initial: Tone[]; emb
               disabled={tones.length >= 12 || !active}
               onClick={() => setSlot(tones.length)}
             >
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
               Añadir franja
             </button>
             {active && (
               <button type="button" onClick={remove}>
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7" /></svg>
                 Quitar franja {slot + 1}
               </button>
             )}
