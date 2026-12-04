@@ -1,11 +1,13 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
 
+import { adminConfigurationIssue } from './credentials';
+
 const cookieName = 'gestion_session';
 const durationSeconds = 8 * 60 * 60;
 
-export function adminConfigured() {
-  return (process.env.ORDER_ADMIN_PASSWORD?.length ?? 0) >= 32;
+export function configurationIssue() {
+  return adminConfigurationIssue(process.env.ORDER_ADMIN_PASSWORD, process.env.ORDER_ADMIN_SESSION_SECRET);
 }
 
 function equal(left: string, right: string) {
@@ -14,20 +16,20 @@ function equal(left: string, right: string) {
 }
 
 function sign(expiration: string, password: string) {
-  return createHmac('sha256', password).update(`gestion-session:${expiration}`).digest('base64url');
+  return createHmac('sha256', process.env.ORDER_ADMIN_SESSION_SECRET!).update(`gestion-session:${expiration}:`).update(password).digest('base64url');
 }
 
 export async function authorizedAdmin() {
   const password = process.env.ORDER_ADMIN_PASSWORD;
   const session = (await cookies()).get(cookieName)?.value;
-  if (!password || !adminConfigured() || !session || !/^\d{10}\.[\w-]{43}$/.test(session)) return false;
+  if (!password || configurationIssue() !== null || !session || !/^\d{10}\.[\w-]{43}$/.test(session)) return false;
   const [expiration, signature] = session.split('.');
   return Number(expiration) > Math.floor(Date.now() / 1000) && equal(signature, sign(expiration, password));
 }
 
 export async function startAdminSession(username: FormDataEntryValue | null, input: FormDataEntryValue | null) {
   const password = process.env.ORDER_ADMIN_PASSWORD;
-  if (!password || !adminConfigured() || username !== 'gestion' || typeof input !== 'string' || !equal(input, password)) {
+  if (!password || configurationIssue() !== null || username !== 'gestion' || typeof input !== 'string' || !equal(input, password)) {
     return false;
   }
   const expiration = String(Math.floor(Date.now() / 1000) + durationSeconds);

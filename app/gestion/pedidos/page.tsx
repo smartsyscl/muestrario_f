@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { z } from 'zod';
 import { database } from '../../db';
 import { formatClp } from '../../lamparas';
-import { adminConfigured, authorizedAdmin } from '../auth';
+import { configurationIssue, authorizedAdmin } from '../auth';
 import { login, logout } from './actions';
 
 export const metadata: Metadata = {
@@ -56,11 +56,12 @@ export default async function OrdersPage({
   const params = await searchParams;
   const { folio, resultado } = params;
   if (!(await authorizedAdmin())) {
+    const issue = configurationIssue();
     return (
       <main className="container management">
         <section className="management-card management-login">
           <h1>Acceso a cotizaciones</h1>
-          {adminConfigured() ? (
+          {!issue ? (
             <form className="quote-form" action={login}>
               <label>
                 Usuario
@@ -84,7 +85,7 @@ export default async function OrdersPage({
             </form>
           ) : (
             <p role="status">
-              El acceso privado no está habilitado en este despliegue.
+              {issue}
             </p>
           )}
         </section>
