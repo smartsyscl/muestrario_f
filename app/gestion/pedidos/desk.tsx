@@ -12,7 +12,7 @@ type Row = {
   state: string;
   due: string | null;
   cutoff: string | null;
-  tones: { nombre: string }[];
+  tones: { nombre: string; hex: string }[];
 };
 const fields = `id, 'FF-'||order_number AS ref, customer_name, instagram,
  coalesce((lamp_variant->>'modelName')||' '||(lamp_variant->>'name'),requested_size,'Lámpara a medida') AS model,
@@ -41,18 +41,28 @@ function Orders({
       {items.map((row) => (
         <li key={row.id}>
           <Link href={base + '?folio=' + row.id}>
-            <span>
-              <strong>{row.customer_name}</strong>{' '}
-              {row.instagram && '@' + row.instagram}
+            <span className="sample-strip" aria-hidden="true">
+              {row.tones.map((t, i) => (
+                <i key={i} style={{ backgroundColor: t.hex }} />
+              ))}
             </span>
-            <small>
-              {row.ref} · {row.model}
-            </small>
-            <span>
-              {notice?.(row) ??
-                [labels[row.state], row.due && displayDate(row.due)]
-                  .filter(Boolean)
-                  .join(' · ')}
+            <span className="order-description">
+              <strong>{row.customer_name}</strong>
+              <small>{row.model}</small>
+              <small>
+                {row.ref}
+                {row.instagram && ' · @' + row.instagram}
+              </small>
+            </span>
+            <span className="order-progress">
+              <span className="stage-label" data-stage={row.state}>
+                {labels[row.state]}
+              </span>
+              {notice ? (
+                <small className="order-alert">{notice(row)}</small>
+              ) : (
+                row.due && <small>{displayDate(row.due)}</small>
+              )}
             </span>
           </Link>
         </li>
@@ -286,7 +296,20 @@ export async function Desk({ params }: { params: Params }) {
         )
   ]);
   return (
-    <>
+    <div className="work-summary">
+      <Link
+        className="quote-inbox"
+        href={base + '?vista=pedidos&estado=quote_requested'}
+      >
+        <span className="inbox-number">{newCount.rows[0].n}</span>
+        <span>
+          <strong>Cotizaciones nuevas</strong>
+          <small>Revisar solicitudes</small>
+        </span>
+        <span className="inbox-chevron" aria-hidden="true">
+          ›
+        </span>
+      </Link>
       <section className="work-lead">
         <h2>
           {deliveries.length ? 'Entregas de esta semana' : 'Próxima entrega'}
@@ -296,7 +319,7 @@ export async function Desk({ params }: { params: Params }) {
           empty="Aún no hay entregas agendadas."
         />
       </section>
-      <section>
+      <section className="work-attention" data-pending={alerts.length > 0}>
         <h2>Requieren atención</h2>
         <Orders
           items={alerts}
@@ -310,15 +333,10 @@ export async function Desk({ params }: { params: Params }) {
           }
         />
       </section>
-      <section>
-        <Link href={base + '?vista=pedidos&estado=quote_requested'}>
-          <strong>{newCount.rows[0].n} cotizaciones nuevas</strong>
-        </Link>
-      </section>
-      <section>
-        <h2>Últimos 10 pedidos</h2>
+      <section className="work-recent">
+        <h2>Pedidos recientes</h2>
         <Orders items={recent} empty="Aquí aparecerá la primera cotización." />
       </section>
-    </>
+    </div>
   );
 }

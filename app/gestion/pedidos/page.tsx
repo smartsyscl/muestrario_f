@@ -3,13 +3,14 @@ import { z } from 'zod';
 import { database } from '../../db';
 import { formatClp } from '../../lamparas';
 import { adminConfigured, authorizedAdmin } from '../auth';
-import { confirmOrder, login, logout } from './actions';
+import { login, logout } from './actions';
 
 export const metadata: Metadata = {
   title: 'Gestión de cotizaciones · F de Francisca',
   robots: { index: false, follow: false }
 };
 
+import { QuotePrice } from './quote-price';
 import { Desk, type Params } from './desk';
 import { ProductionForm, type Production } from './production';
 import { todaySql } from './workshop';
@@ -122,7 +123,15 @@ export default async function OrdersPage({
   return (
     <main className="container management work-desk">
       <div className="management-heading">
-        <h1>Agenda del taller</h1>
+        <div className="work-brand">
+          <img
+            src="/img/favicon.png"
+            width="42"
+            height="42"
+            alt="F de Francisca"
+          />
+          <h1>Agenda del taller</h1>
+        </div>
         <form action={logout}>
           <button className="btn" type="submit">
             Cerrar sesión
@@ -184,6 +193,11 @@ export default async function OrdersPage({
             <ol className="management-tones">
               {order.tones.map((tone) => (
                 <li key={tone.codigo}>
+                  <i
+                    className="tone-dot"
+                    aria-hidden="true"
+                    style={{ backgroundColor: tone.hex }}
+                  />
                   {tone.nombre} · #{tone.codigo}
                 </li>
               ))}
@@ -199,38 +213,11 @@ export default async function OrdersPage({
             </h2>
             {message && <p role="status">{message}</p>}
             {total === null ? (
-              <form className="quote-form" action={confirmOrder}>
-                <input type="hidden" name="id" value={order.id} />
-                <label>
-                  Lámpara (CLP)
-                  <input
-                    name="item"
-                    type="number"
-                    min={1}
-                    max={100000000}
-                    step={1}
-                    required
-                  />
-                </label>
-                <label>
-                  Despacho (CLP)
-                  <input
-                    name="shipping"
-                    type="number"
-                    min={0}
-                    max={100000000}
-                    step={1}
-                    required
-                  />
-                </label>
-                <p>
-                  Confirma ambos montos. Una vez guardado, el importe queda fijo
-                  en el pedido.
-                </p>
-                <button className="btn quote-button" type="submit">
-                  Confirmar total
-                </button>
-              </form>
+              <QuotePrice
+                key={order.id}
+                id={order.id}
+                catalogPrice={order.lamp_variant?.price}
+              />
             ) : (
               <dl>
                 <dt>Lámpara</dt>
