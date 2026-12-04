@@ -1,6 +1,9 @@
 import Link from 'next/link';
+import Form from 'next/form';
+import { StageBadge } from './stage';
+import { formatClp } from '../../lamparas';
 import { database } from '../../db';
-import { displayDate, offsetDate, monday, labels, todaySql } from './workshop';
+import { displayDate, offsetDate, monday, labels } from './workshop';
 import { z } from 'zod';
 
 type Row = {
@@ -12,11 +15,12 @@ type Row = {
   state: string;
   due: string | null;
   cutoff: string | null;
+  total: number | null;
   tones: { nombre: string; hex: string }[];
 };
 const fields = `id, 'FF-'||order_number AS ref, customer_name, instagram,
  coalesce((lamp_variant->>'modelName')||' '||(lamp_variant->>'name'),requested_size,'Lámpara a medida') AS model,
- coalesce(production_stage,status) AS state, delivery_date::text AS due,color_deadline::text AS cutoff, tones`;
+ coalesce(production_stage,status) AS state, delivery_date::text AS due,color_deadline::text AS cutoff, item_clp + shipping_clp + adjustment_clp AS total, tones`;
 const base = '/gestion/pedidos';
 function rows(where: string, values: unknown[], sort: string) {
   return database()
@@ -55,9 +59,7 @@ function Orders({
               </small>
             </span>
             <span className="order-progress">
-              <span className="stage-label" data-stage={row.state}>
-                {labels[row.state]}
-              </span>
+              <StageBadge stage={row.state} />
               {notice ? (
                 <small className="order-alert">{notice(row)}</small>
               ) : (
@@ -73,6 +75,70 @@ function Orders({
   );
 }
 
+function OrderTable({
+  items,
+  title,
+  empty
+}: {
+  items: Row[];
+  title: string;
+  empty: string;
+}) {
+  if (!items.length) return <p>{empty}</p>;
+  return (
+    <table className="order-ledger" aria-label={title}>
+      <thead>
+        <tr>
+          {['Pedido', 'Cliente', 'Estado', 'Total', 'Entrega'].map((label) => (
+            <th key={label} scope="col">
+              {label}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {items.map((row) => (
+          <tr key={row.id}>
+            <td className="ledger-ref">
+              <Link
+                href={base + '?folio=' + row.id}
+                aria-label={
+                  'Abrir pedido ' + row.ref + ' de ' + row.customer_name
+                }
+              >
+                {row.ref}
+              </Link>
+              <small>{row.model}</small>
+              <span className="ledger-yarn" aria-hidden="true">
+                {row.tones.map((t, i) => (
+                  <i key={i} style={{ backgroundColor: t.hex }} />
+                ))}
+              </span>
+            </td>
+            <td className="ledger-customer">
+              <strong>{row.customer_name}</strong>
+              {row.instagram && <small>@{row.instagram}</small>}
+            </td>
+            <td className="ledger-state">
+              <StageBadge stage={row.state} />
+            </td>
+            <td className="ledger-number">
+              <span className="mobile-caption">Total</span>
+              {row.total === null
+                ? 'Por confirmar'
+                : formatClp.format(row.total)}
+            </td>
+            <td className="ledger-date">
+              <span className="mobile-caption">Entrega</span>
+              {row.due ? displayDate(row.due) : 'Sin agendar'}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 export type Params = {
   folio?: string;
   resultado?: string;
@@ -85,14 +151,6 @@ export type Params = {
 };
 export async function Desk({ params }: { params: Params }) {
   const view = params.vista;
-  const today = (
-    await database().query<{ day: string }>(`SELECT ${todaySql}::text AS day`)
-  ).rows[0].day;
-  const anchor = z.iso.date().safeParse(params.semana);
-  const start = monday(
-    view === 'agenda' && anchor.success ? anchor.data : today
-  );
-  const end = offsetDate(start, 6);
   if (view === 'pedidos') {
     const search = String(params.q ?? '')
       .trim()
@@ -122,26 +180,36 @@ export async function Desk({ params }: { params: Params }) {
     return (
       <section>
         <h2>Pedidos</h2>
-        <form className="quote-form" action={base}>
+        <Form className="ledger-search quote-form" action={base}>
+          <input type="hidden" name="estado" value={state} />
           <input type="hidden" name="vista" value="pedidos" />
           <label>
             Nombre, Instagram o número
             <input type="search" name="q" defaultValue={search} />
           </label>
-          <label>
-            Estado
-            <select name="estado" defaultValue={state}>
-              <option value="">Todos</option>
-              {Object.entries(labels).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
           <button className="btn">Buscar pedidos</button>
-        </form>
-        <Orders
+        </Form>
+        <nav className="ledger-filters" aria-label="Filtrar por estado">
+          {Object.entries({ '': 'Todos', ...labels }).map(([key, label]) => (
+            <Link
+              key={key}
+              aria-current={key === state ? 'page' : undefined}
+              href={
+                base +
+                '?' +
+                new URLSearchParams({
+                  vista: 'pedidos',
+                  q: search,
+                  estado: key
+                })
+              }
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <OrderTable
+          title="Pedidos"
           items={items.slice(0, 20)}
           empty="No hay pedidos con esta búsqueda."
         />
@@ -150,6 +218,17 @@ export async function Desk({ params }: { params: Params }) {
       </section>
     );
   }
+  const today = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'America/Santiago',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(new Date());
+  const anchor = z.iso.date().safeParse(params.semana);
+  const start = monday(
+    view === 'agenda' && anchor.success ? anchor.data : today
+  );
+  const end = offsetDate(start, 6);
   if (view === 'agenda' && params.mes === '1') {
     const first = (anchor.success ? anchor.data : today).slice(0, 7) + '-01';
     const after = offsetDate(first, 32).slice(0, 7) + '-01';
@@ -209,7 +288,7 @@ export async function Desk({ params }: { params: Params }) {
       </section>
     );
   }
-  const deliveries = await rows(
+  const weeklyDeliveries = rows(
     "production_stage IN ('making','ready') AND delivery_date BETWEEN $1 AND $2",
     [start, end],
     'delivery_date,order_number'
@@ -219,11 +298,14 @@ export async function Desk({ params }: { params: Params }) {
       string,
       { model: string; tone: Row['tones'][number]; orders: Row[] }
     >();
-    const making = await rows(
-      "production_stage='making' AND deposited_on <= $2 AND delivery_date >= $1",
-      [start, end],
-      'delivery_date,order_number'
-    );
+    const [deliveries, making] = await Promise.all([
+      weeklyDeliveries,
+      rows(
+        "production_stage='making' AND deposited_on <= $2 AND delivery_date >= $1",
+        [start, end],
+        'delivery_date,order_number'
+      )
+    ]);
     for (const order of making)
       for (const tone of order.tones) {
         const key = order.model + ' · ' + tone.nombre;
@@ -322,7 +404,7 @@ export async function Desk({ params }: { params: Params }) {
       </div>
     );
   }
-  const [recent, newCount, alerts, next] = await Promise.all([
+  const [recent, newCount, alerts, upcoming] = await Promise.all([
     rows('true', [], 'created_at DESC,id LIMIT 10'),
     database().query(
       "SELECT count(*) AS n FROM public.orders WHERE status='quote_requested'"
@@ -332,13 +414,18 @@ export async function Desk({ params }: { params: Params }) {
       [today],
       'delivery_date,order_number'
     ),
-    deliveries.length
-      ? []
-      : rows(
-          "production_stage IN ('making','ready') AND delivery_date>$1",
-          [end],
-          'delivery_date,order_number LIMIT 1'
-        )
+    weeklyDeliveries.then(async (week) =>
+      week.length
+        ? { items: week, inWeek: true }
+        : {
+            inWeek: false,
+            items: await rows(
+              "production_stage IN ('making','ready') AND delivery_date>$1",
+              [end],
+              'delivery_date,order_number LIMIT 1'
+            )
+          }
+    )
   ]);
   return (
     <div className="work-summary">
@@ -357,12 +444,9 @@ export async function Desk({ params }: { params: Params }) {
       </Link>
       <section className="work-lead">
         <h2>
-          {deliveries.length ? 'Entregas de esta semana' : 'Próxima entrega'}
+          {upcoming.inWeek ? 'Entregas de esta semana' : 'Próxima entrega'}
         </h2>
-        <Orders
-          items={deliveries.length ? deliveries : next}
-          empty="Aún no hay entregas agendadas."
-        />
+        <Orders items={upcoming.items} empty="Aún no hay entregas agendadas." />
       </section>
       <section className="work-attention" data-pending={alerts.length > 0}>
         <h2>Requieren atención</h2>
@@ -380,7 +464,11 @@ export async function Desk({ params }: { params: Params }) {
       </section>
       <section className="work-recent">
         <h2>Pedidos recientes</h2>
-        <Orders items={recent} empty="Aquí aparecerá la primera cotización." />
+        <OrderTable
+          title="Pedidos recientes"
+          items={recent}
+          empty="Aquí aparecerá la primera cotización."
+        />
       </section>
     </div>
   );

@@ -59,8 +59,12 @@ antes de marcarlo como pagado. Activa primero las credenciales de prueba.
 
 Aplica también la migración `003_confirm_order_total.sql`. Configura
 `DATABASE_URL` y `ORDER_ADMIN_PASSWORD` como variables privadas de la Preview,
-limitadas a la rama de gestión. Usa una contraseña aleatoria de al menos
-32 caracteres. Abre `/gestion/pedidos` e ingresa en el formulario con el usuario `gestion`.
+limitadas a la rama de gestión. Elige una contraseña de al menos 8 caracteres, con una mayúscula y un signo.
+Configura también `ORDER_ADMIN_SESSION_SECRET` como variable privada en el mismo
+entorno y rama. Genera su valor una vez con `openssl rand -hex 32` o con un
+gestor de contraseñas (al menos 32 caracteres aleatorios). Usa valores distintos
+por entorno. Guarda las variables y vuelve a desplegar. El cambio de firma exige
+iniciar sesión de nuevo. Abre `/gestion/pedidos` e ingresa en el formulario con el usuario `gestion`.
 La sesión vence a las ocho horas o al cambiar la contraseña.
 El panel requiere HTTPS fuera de pruebas locales. Usa «Cerrar sesión» al terminar. Conserva la protección de
 Preview y configura un límite de intentos en el perímetro antes de habilitar

@@ -1,12 +1,14 @@
 export const todaySql = "(now() AT TIME ZONE 'America/Santiago')::date";
 
+const dateFormatter = new Intl.DateTimeFormat('es-CL', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC'
+});
+
 export function displayDate(value: string) {
-  return new Intl.DateTimeFormat('es-CL', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC'
-  }).format(new Date(value + 'T12:00:00Z'));
+  return dateFormatter.format(new Date(value + 'T12:00:00Z'));
 }
 
 export function offsetDate(value: string, days: number) {
