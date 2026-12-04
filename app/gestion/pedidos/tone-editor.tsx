@@ -14,6 +14,8 @@ export function ToneEditor({ initial, embedded = false }: { initial: Tone[]; emb
   const [tones, setTones] = useState(initial);
   const [slot, setSlot] = useState(0);
   const [query, setQuery] = useState('');
+  const [target, setTarget] = useState<number | null>(null);
+  const [announcement, announce] = useState('');
   const { pending } = useFormStatus();
   const heading = useId();
   const active = tones[slot];
@@ -41,10 +43,26 @@ export function ToneEditor({ initial, embedded = false }: { initial: Tone[]; emb
     setTones(next);
   }
 
-  function remove() {
-    const next = tones.filter((_, index) => index !== slot);
+  function remove(index: number) {
+    const next = tones.filter((_, i) => i !== index);
     setTones(next);
-    setSlot(Math.max(0, Math.min(slot, next.length - 1)));
+    setSlot(index < slot ? slot - 1 : Math.min(slot, Math.max(0, next.length - 1)));
+    announce('Franja ' + tones[index].nombre + ' eliminada.');
+  }
+
+  function move(from: number, to: number) {
+    if (to < 0 || to >= tones.length || from === to) return;
+    const next = [...tones];
+    next.splice(to, 0, ...next.splice(from, 1));
+    setTones(next);
+    setSlot(to);
+    announce(tones[from].nombre + ', posición ' + (to + 1) + ' de ' + tones.length);
+  }
+
+  function slotAt(x: number, y: number, button: HTMLButtonElement) {
+    const item = document.elementFromPoint(x, y)?.closest('li[data-slot]');
+    return item && button.closest('ol') === item.parentElement
+      ? Number(item.getAttribute('data-slot')) : null;
   }
 
   return (
@@ -66,13 +84,38 @@ export function ToneEditor({ initial, embedded = false }: { initial: Tone[]; emb
               <i key={t.codigo} style={{ backgroundColor: t.hex }} />
             ))}
           </div>
-          <p>Elige la franja que quieres cambiar.</p>
+          <p>Toca un color para cambiarlo o arrástralo sobre otro para reordenar.</p>
+          <span className="tone-sr" role="status">{announcement}</span>
+          <span className="tone-sr" id={heading + "-keys"}>Usa las flechas izquierda y derecha para mover esta franja.</span>
           <ol className="tone-slots">
             {tones.map((t, i) => (
-              <li key={i}>
+              <li key={t.codigo} data-slot={i} data-target={target === i}>
                 <button
                   type="button"
                   aria-pressed={slot === i}
+                  aria-describedby={heading + "-keys"}
+                  onPointerDown={e => {
+                    if (e.isPrimary && e.button === 0) e.currentTarget.setPointerCapture(e.pointerId);
+                  }}
+                  onPointerMove={e => {
+                    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                      const over = slotAt(e.clientX, e.clientY, e.currentTarget);
+                      setTarget(over === i ? null : over);
+                    }
+                  }}
+                  onPointerUp={e => {
+                    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+                    const over = slotAt(e.clientX, e.clientY, e.currentTarget);
+                    if (over !== null) move(i, over);
+                    setTarget(null);
+                  }}
+                  onLostPointerCapture={() => setTarget(null)}
+                  onKeyDown={e => {
+                    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                      e.preventDefault();
+                      move(i, i + (e.key === 'ArrowLeft' ? -1 : 1));
+                    }
+                  }}
                   onClick={() => setSlot(i)}
                 >
                   <span
@@ -83,6 +126,7 @@ export function ToneEditor({ initial, embedded = false }: { initial: Tone[]; emb
                     {i + 1}. {t.nombre}
                   </span>
                 </button>
+                <button type="button" className="tone-remove" aria-label={`Quitar franja ${i + 1}: ${t.nombre}`} onClick={() => remove(i)}>×</button>
               </li>
             ))}
           </ol>
@@ -95,12 +139,7 @@ export function ToneEditor({ initial, embedded = false }: { initial: Tone[]; emb
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
               Añadir franja
             </button>
-            {active && (
-              <button type="button" onClick={remove}>
-                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7" /></svg>
-                Quitar franja {slot + 1}
-              </button>
-            )}
+
           </div>
         </section>
         <section className="tone-catalog" aria-labelledby={heading}>

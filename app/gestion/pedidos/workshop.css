@@ -1305,3 +1305,23 @@ body:has(.work-desk) {
   .manual-inline .management-card:first-of-type { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .manual-inline .management-card:first-of-type :is(h2,details) { grid-column: 1 / -1; }
 }
+
+.tone-slots li { position: relative; }
+.tone-slots button[aria-pressed] { padding-right: 2rem; touch-action: none; user-select: none; cursor: grab; }
+.tone-slots button[aria-pressed]:active { cursor: grabbing; }
+.tone-slots li[data-target="true"] { outline: 2px dashed #79305d; outline-offset: 1px; border-radius: 8px; }
+.tone-slots .tone-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  justify-content: center;
+  width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #713353;
+  font-size: 1.2rem;
+}
+.tone-slots .tone-remove:hover { background: #f4ddea; }
