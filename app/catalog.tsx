@@ -2,6 +2,7 @@
 
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { formatClp, models, variants } from './lamparas';
+import styles from './model-picker.module.css';
 import QuoteDialog from './quote-dialog';
 
 type Tone = {
@@ -34,11 +35,60 @@ function shadeColor(tones: Tone[]) {
   return `linear-gradient(to right, ${bands.join(', ')})`;
 }
 
-function Studio({ tones, mobile = false, remove, copy, variantId, setVariant, quote }: {
+function ModelPicker({ variantId, setVariant }: {
+  variantId: string;
+  setVariant: (id: string) => void;
+}) {
+  const disclosure = useRef<HTMLDetailsElement>(null);
+  const trigger = useRef<HTMLElement>(null);
+  const selected = variants.find(item => item.id === variantId);
+
+  function choose(id: string) {
+    setVariant(id);
+    if (disclosure.current) disclosure.current.open = false;
+    trigger.current?.focus();
+  }
+
+  return (
+    <details className={styles.picker} ref={disclosure}>
+      <summary ref={trigger}>
+        <span>
+          <small>Modelo y tamaño</small>
+          <strong>{selected ? selected.name : variantId === 'custom' ? 'Otro tamaño' : 'Elige una lámpara'}</strong>
+          {selected && <span className={styles.size}>{selected.modelName} · {selected.size}</span>}
+        </span>
+        <i aria-hidden="true" className={styles.chevron} />
+      </summary>
+      <div className={styles.menu}>
+        {models.map(model => (
+          <fieldset key={model.id}>
+            <legend>{model.id === 'techo' ? 'Pantallas de techo' : model.name}</legend>
+            <div className={styles.options}>
+              {model.variants.map(item => (
+                <button key={item.id} type="button" aria-pressed={variantId === item.id}
+                  onClick={() => choose(item.id)}>
+                  <strong>{item.name}</strong>
+                  <span>{item.size}</span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+        <div className={styles.actions}>
+          <button type="button" aria-pressed={variantId === 'custom'} onClick={() => choose('custom')}>
+            Cotizar otro tamaño
+          </button>
+          {variantId && <button type="button" onClick={() => choose('')}>Quitar modelo</button>}
+        </div>
+      </div>
+    </details>
+  );
+}
+
+function Studio({ tones, mobile = false, remove, variantId, setVariant, quote }: {
   tones: Tone[];
   mobile?: boolean;
   remove: (tone: Tone) => void;
-  copy: () => void;
   variantId: string;
   setVariant: (value: string) => void;
   quote: () => void;
@@ -48,19 +98,8 @@ function Studio({ tones, mobile = false, remove, copy, variantId, setVariant, qu
   return (
     <section className="studio" aria-labelledby={headingId}>
       <figure className="lamp-preview">
-        <h2 id={headingId} tabIndex={-1}>Simulación de colores</h2>
-        <label className="lamp-option">
-          Modelo y tamaño
-          <select value={variantId} onChange={event => setVariant(event.target.value)}>
-            <option value="">Elige una lámpara</option>
-            {models.map(model => (
-              <optgroup key={model.id} label={model.name}>
-                {model.variants.map(item => <option key={item.id} value={item.id}>{item.name} · {item.size}</option>)}
-              </optgroup>
-            ))}
-            <option value="custom">Otro tamaño · Solicitar cotización</option>
-          </select>
-        </label>
+        <h2 id={headingId} tabIndex={-1}>Personaliza tu lámpara</h2>
+        <ModelPicker variantId={variantId} setVariant={setVariant} />
         {variant && <p className="lamp-price">Precio de referencia: {formatClp.format(variant.price)} CLP</p>}
         <div className="lamp-stage" aria-hidden="true">
           <div className={`lamp ${variant ? `lamp--${variant.modelId}` : ''}`}>
@@ -94,12 +133,19 @@ function Studio({ tones, mobile = false, remove, copy, variantId, setVariant, qu
             </li>
           ))}
         </ul>
-        {tones.length > 0 && (
-          <div className="share-controls">
-            <button type="button" className="btn" onClick={copy}>Copiar lista</button>
-            {variantId && <button type="button" className="btn quote-button" onClick={quote}>Solicitar cotización</button>}
-          </div>
-        )}
+        <div className="quote-action">
+          <button type="button" className="btn quote-button" onClick={quote}
+            disabled={!tones.length || !variantId}
+            aria-describedby={!tones.length || !variantId ? headingId + '-requisitos' : undefined}>
+            Solicitar cotización
+          </button>
+          {(!tones.length || !variantId) && (
+            <p id={headingId + '-requisitos'}>
+              {!tones.length && !variantId ? 'Elige un modelo y al menos un tono para cotizar.'
+                : !variantId ? 'Elige un modelo para cotizar.' : 'Elige al menos un tono para cotizar.'}
+            </p>
+          )}
+        </div>
         <a className="jump-link desktop-catalog-link" href="#searchInput">Volver al catálogo</a>
       </div>
     </section>
@@ -176,18 +222,8 @@ export default function Catalog({ colors }: { colors: Tone[] }) {
     announce(`${tone.nombre} ${removing ? 'quitado' : 'agregado'}. ${next.length} de ${maxTones} tonos.`);
   }
 
-  async function copySelection() {
-    const list = tones.map(tone => `• ${tone.linea} ${toneLabel(tone)} · ${tone.hex}`).join('\n');
-    try {
-      await navigator.clipboard.writeText(`Mi selección de colores :\n\n${list}\n\nPatrón: ${pattern}`);
-      announce('Lista de colores copiada al portapapeles.');
-    } catch {
-      announce('No se pudo copiar la lista. Intenta nuevamente.');
-    }
-  }
-
   const quote = () => quoteDialog.current?.showModal();
-  const studioProps = { tones, remove: toggleTone, copy: copySelection, variantId, setVariant, quote };
+  const studioProps = { tones, remove: toggleTone, variantId, setVariant, quote };
   const toast = <p className={notice.visible ? 'toast show' : 'toast'} role="status" aria-atomic="true">{notice.text}</p>;
 
   return (
@@ -199,6 +235,7 @@ export default function Catalog({ colors }: { colors: Tone[] }) {
             <span className="brand-kicker">F de Francisca</span>
           </div>
           <button ref={previewButton} className="preview-button" type="button" aria-haspopup="dialog"
+            aria-label={`Ver lámpara, ${tones.length} de ${maxTones} tonos seleccionados`}
             aria-controls="previewDialog" onClick={() => {
               if (dialog.current && !dialog.current.open) {
                 setPreviewOpen(true);
@@ -206,7 +243,11 @@ export default function Catalog({ colors }: { colors: Tone[] }) {
                 dialog.current.scrollTop = 0;
               }
             }}>
-            Ver lámpara <span id="selectionBadge">{codes.length}/{maxTones}</span>
+            <span className="preview-label">
+              Ver lámpara
+              {tones.length > 0 && <span className="preview-stripe" aria-hidden="true" style={{ background: shadeColor(tones) }} />}
+            </span>
+            <span id="selectionBadge">{codes.length}/{maxTones}</span>
           </button>
         </div>
       </header>

@@ -1,11 +1,9 @@
 export const models = [
   {
-    id: 'techo', name: 'De techo · cilíndrica',
+    id: 'base-conica', name: 'Con base · cónica',
     variants: [
-      { id: 'techo-petit', name: 'Petit', size: 'Ø 30 × hasta 20 cm de alto', price: 39990 },
-      { id: 'techo-moyen', name: 'Moyen', size: 'Ø 40 × hasta 25 cm de alto', price: 49990 },
-      { id: 'techo-vaste', name: 'Vaste', size: 'Ø 50 × hasta 25 cm de alto', price: 59990 },
-      { id: 'techo-colossal', name: 'Colossal', size: 'Ø 60 × hasta 30 cm de alto', price: 69990 }
+      { id: 'conica-atom', name: 'Atom', size: '20 cm de alto', price: 34990 },
+      { id: 'conica-mini', name: 'Mini', size: '30 cm de alto', price: 39990 }
     ]
   },
   {
@@ -26,10 +24,12 @@ export const models = [
     ]
   },
   {
-    id: 'base-conica', name: 'Con base · cónica',
+    id: 'techo', name: 'De techo · cilíndrica',
     variants: [
-      { id: 'conica-atom', name: 'Atom', size: '20 cm de alto', price: 34990 },
-      { id: 'conica-mini', name: 'Mini', size: '30 cm de alto', price: 39990 }
+      { id: 'techo-petit', name: 'Petit', size: 'Ø 30 × hasta 20 cm de alto', price: 39990 },
+      { id: 'techo-moyen', name: 'Moyen', size: 'Ø 40 × hasta 25 cm de alto', price: 49990 },
+      { id: 'techo-vaste', name: 'Vaste', size: 'Ø 50 × hasta 25 cm de alto', price: 59990 },
+      { id: 'techo-colossal', name: 'Colossal', size: 'Ø 60 × hasta 30 cm de alto', price: 69990 }
     ]
   }
 ] as const;

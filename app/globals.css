@@ -205,8 +205,28 @@ button, input, select, a {
   font-weight: 700;
 }
 
-.share-controls {
-  margin-top: 16px;
+.quote-action {
+  margin: 20px 0 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--bg-card-border);
+}
+.quote-action .quote-button {
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  font-size: 1rem;
+}
+.quote-action .quote-button:disabled {
+  background: #eee7df;
+  color: #67584d;
+  border-color: #c9bbaf;
+  opacity: 1;
+  cursor: default;
+}
+.quote-action p {
+  margin-top: .5rem;
+  color: var(--text-muted);
+  font-size: .875rem;
 }
 
 .search-box input {
@@ -391,7 +411,7 @@ button, input, select, a {
 
 @media print {
   .site-header, .catalog, .results-meta, .swatch-grid,
-  .site-footer, .share-controls, .jump-link, .toast {
+  .site-footer, .quote-action, .jump-link, .toast {
     display: none !important;
   }
 
@@ -449,6 +469,16 @@ body {
 
 .preview-button:hover {
   background: #edc0f3;
+}
+
+.preview-label {
+  display: grid;
+  gap: 2px;
+}
+.preview-stripe {
+  height: 7px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #402b2455;
 }
 
 #selectionBadge {
@@ -713,13 +743,13 @@ body:has(.preview-dialog[open]) {
   to { transform: scale(1); }
 }
 
-.lamp-option, .quote-form label {
+.quote-form label {
   display: grid;
   gap: 4px;
   font-weight: 700;
 }
 
-.lamp-option select, .quote-form input, .quote-form textarea {
+.quote-form input, .quote-form textarea {
   width: 100%;
   min-height: 44px;
   padding: 8px 10px;
@@ -816,8 +846,28 @@ body:has(.preview-dialog[open]) {
   width: min(100%, 440px);
 }
 
-.quote-nav {
-  padding-inline: clamp(16px, 4vw, 28px);
+.quote-heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 12px 4px;
+  background: var(--editorial-paper);
+}
+
+.quote-heading .quote-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  color: #503824;
+  font-size: 1.5rem;
+  line-height: 1;
 }
 
 .quote-content, .quote-confirmation {

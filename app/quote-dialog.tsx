@@ -87,15 +87,16 @@ export default function QuoteDialog({ dialog, variantId, tones }: {
           </div>
         </section>
       ) : (
-        <>
-          <form method="dialog" className="preview-dialog-actions quote-nav">
-            <button className="btn" autoFocus>Volver a la lámpara</button>
-          </form>
           <section className="quote-content">
-            <header>
+            <header className="quote-heading">
               <h2 id="quote-title">Solicitar cotización</h2>
-              <p>Revisa tu selección y déjanos tus datos de contacto.</p>
+              <form method="dialog">
+                <button className="btn quote-close" type="submit" aria-label="Cerrar cotización" autoFocus>
+                  <span aria-hidden="true">×</span>
+                </button>
+              </form>
             </header>
+            <p>Revisa tu selección y déjanos tus datos de contacto.</p>
             <div className="quote-layout">
               <section className="quote-summary" aria-labelledby="quote-summary-title">
                 <div className="quote-swatches" aria-hidden="true">
@@ -137,7 +138,6 @@ export default function QuoteDialog({ dialog, variantId, tones }: {
               </form>
             </div>
           </section>
-        </>
       )}
     </dialog>
   );
