@@ -17,6 +17,7 @@ import { StageTrail } from './stage';
 import { todaySql } from './workshop';
 import Link from 'next/link';
 import './workshop.css';
+import styles from './access.module.css';
 
 type Order = Production & {
   id: string;
@@ -58,37 +59,41 @@ export default async function OrdersPage({
   if (!(await authorizedAdmin())) {
     const issue = configurationIssue();
     return (
-      <main className="container management">
-        <section className="management-card management-login">
-          <h1>Acceso a cotizaciones</h1>
-          {!issue ? (
-            <form className="quote-form" action={login}>
-              <label>
-                Usuario
-                <input name="username" autoComplete="username" required />
-              </label>
-              <label>
-                Contraseña
-                <input
-                  name="password"
-                  type="password"
-                  autoComplete="current-password"
-                  required
-                />
-              </label>
-              {resultado === 'acceso' && (
-                <p role="alert">Revisa el usuario y la contraseña.</p>
+      <main className={styles.page}>
+        <div className={styles.panel}>
+          <section className={styles.entry} aria-labelledby="access-heading">
+            <div className={styles.brand}>
+              <img src="/img/favicon.png" alt="" width="44" height="44" />
+              F de Francisca
+            </div>
+            <div className={styles.content}>
+              <h1 id="access-heading">Acceso a cotizaciones</h1>
+              {!issue ? (
+                <>
+                  <p className={styles.intro}>Ingresa a la agenda del taller para gestionar tus pedidos.</p>
+                  <form className={styles.form} action={login}>
+                    <label>Usuario
+                      <input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required />
+                    </label>
+                    <label>Contraseña
+                      <input name="password" type="password" autoComplete="current-password" required />
+                    </label>
+                    {resultado === 'acceso' && (
+                      <p className={styles.notice} role="alert">Revisa el usuario y la contraseña.</p>
+                    )}
+                    <button type="submit">Ingresar</button>
+                  </form>
+                </>
+              ) : (
+                <p className={styles.notice} role="status">{issue}</p>
               )}
-              <button className="btn quote-button" type="submit">
-                Ingresar
-              </button>
-            </form>
-          ) : (
-            <p role="status">
-              {issue}
-            </p>
-          )}
-        </section>
+            </div>
+          </section>
+          <div className={styles.studio} aria-hidden="true">
+            <span className={styles.pendant} />
+            <span className={styles.pendant} />
+          </div>
+        </div>
       </main>
     );
   }
