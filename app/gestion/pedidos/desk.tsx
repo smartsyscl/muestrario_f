@@ -215,7 +215,10 @@ export async function Desk({ params }: { params: Params }) {
     'delivery_date,order_number'
   );
   if (view === 'agenda') {
-    const materials = new Map<string, Row[]>();
+    const materials = new Map<
+      string,
+      { model: string; tone: Row['tones'][number]; orders: Row[] }
+    >();
     const making = await rows(
       "production_stage='making' AND deposited_on <= $2 AND delivery_date >= $1",
       [start, end],
@@ -224,57 +227,99 @@ export async function Desk({ params }: { params: Params }) {
     for (const order of making)
       for (const tone of order.tones) {
         const key = order.model + ' · ' + tone.nombre;
-        materials.set(key, [...(materials.get(key) ?? []), order]);
+        const group = materials.get(key);
+        if (group) group.orders.push(order);
+        else materials.set(key, { model: order.model, tone, orders: [order] });
       }
     return (
-      <section>
-        <h2>Agenda semanal</h2>
-        <Link href={base + '?vista=agenda&mes=1&semana=' + start}>
-          Ver mes completo
-        </Link>
-        <p>
-          {displayDate(start)} al {displayDate(end)}
-        </p>
-        <nav className="week-nav" aria-label="Cambiar semana">
-          {[
-            [-7, 'Anterior'],
-            [0, 'Esta semana'],
-            [7, 'Siguiente']
-          ].map(([days, label]) => (
+      <div className="weekly-board">
+        <header className="weekly-header">
+          <div className="weekly-title">
+            <span className="calendar-leaf" aria-hidden="true">
+              <small>Lun</small>
+              <strong>{Number(start.slice(-2))}</strong>
+            </span>
+            <div>
+              <h2>Agenda semanal</h2>
+              <p>
+                {new Intl.DateTimeFormat('es-CL', {
+                  year: 'numeric',
+                  month: 'short',
+                  day: 'numeric',
+                  timeZone: 'UTC'
+                }).formatRange(
+                  new Date(start + 'T12:00Z'),
+                  new Date(end + 'T12:00Z')
+                )}
+              </p>
+            </div>
+          </div>
+          <div className="weekly-controls">
             <Link
-              key={label}
-              href={
-                base +
-                '?vista=agenda&semana=' +
-                offsetDate(days === 0 ? monday(today) : start, Number(days))
-              }
+              className="month-link"
+              href={base + '?vista=agenda&mes=1&semana=' + start}
             >
-              {label}
+              Ver mes completo
             </Link>
-          ))}
-        </nav>
-        <Orders
-          items={deliveries}
-          empty="Sin entregas agendadas esta semana."
-        />
-        <h3>Materiales de la semana</h3>
-        {materials.size ? (
-          <ul>
-            {Array.from(materials, ([key, group]) => (
-              <li key={key}>
-                <details>
-                  <summary>
-                    {key} ({group.length})
-                  </summary>
-                  <Orders items={group} empty="" />
-                </details>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p>Sin materiales pendientes para esta semana.</p>
-        )}
-      </section>
+            <nav className="weekly-pager" aria-label="Cambiar semana">
+              {[
+                [-7, 'Anterior'],
+                [0, 'Esta semana'],
+                [7, 'Siguiente']
+              ].map(([days, label]) => (
+                <Link
+                  key={label}
+                  href={
+                    base +
+                    '?vista=agenda&semana=' +
+                    offsetDate(days === 0 ? monday(today) : start, Number(days))
+                  }
+                >
+                  {label}
+                </Link>
+              ))}
+            </nav>
+          </div>
+        </header>
+        <section className="weekly-deliveries">
+          <h3>Entregas de la semana</h3>
+          <Orders
+            items={deliveries}
+            empty="Sin entregas agendadas esta semana."
+          />
+        </section>
+        <section className="weekly-materials">
+          <h3>Materiales de la semana</h3>
+          {materials.size ? (
+            <ul className="material-groups">
+              {Array.from(materials, ([key, { model, tone, orders }]) => (
+                <li key={key}>
+                  <details>
+                    <summary>
+                      <i
+                        className="material-swatch"
+                        style={{ backgroundColor: tone.hex }}
+                        aria-hidden="true"
+                      />
+                      <span>
+                        <strong>{tone.nombre}</strong>
+                        <small>{model}</small>
+                      </span>
+                      <span className="material-count">
+                        {orders.length}{' '}
+                        {orders.length === 1 ? 'pedido' : 'pedidos'}
+                      </span>
+                    </summary>
+                    <Orders items={orders} empty="" />
+                  </details>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>Sin materiales pendientes para esta semana.</p>
+          )}
+        </section>
+      </div>
     );
   }
   const [recent, newCount, alerts, next] = await Promise.all([
