@@ -13,6 +13,7 @@ export const metadata: Metadata = {
 import { QuotePrice } from './quote-price';
 import { Desk, type Params } from './desk';
 import { ProductionForm, type Production } from './production';
+import { StageTrail } from './stage';
 import { todaySql } from './workshop';
 import Link from 'next/link';
 import './workshop.css';
@@ -189,16 +190,35 @@ export default async function OrdersPage({
           )))}
         {lookupMessage && <p role="status">{lookupMessage}</p>}
         {order && (
-          <div className="management-grid">
+          <div className="management-grid dossier">
+            <header className="dossier-head">
+              <div>
+                <h2>Pedido FF-{order.order_number}</h2>
+                <p>{order.customer_name}</p>
+              </div>
+              <StageTrail
+                key={order.production_stage ?? order.status}
+                stage={order.production_stage ?? order.status}
+              />
+              <a
+                className="dossier-jump"
+                href={total === null ? '#total-title' : '#production-panel'}
+              >
+                {total === null ? 'Revisar importe' : 'Ir a producción'}
+              </a>
+            </header>
             <section className="management-card" aria-labelledby="order-title">
               <h2 id="order-title">Detalle del pedido</h2>
-              <p className="quote-reference">FF-{order.order_number}</p>
+
               <dl>
                 <dt>Contacto</dt>
                 <dd>
-                  {order.customer_name}{' '}
-                  {order.instagram && '@' + order.instagram} ·{' '}
-                  {order.customer_email} · {order.customer_phone}
+                  <span>
+                    {order.customer_name}{' '}
+                    {order.instagram && '@' + order.instagram}
+                  </span>
+                  <span>{order.customer_email}</span>
+                  <span>{order.customer_phone}</span>
                 </dd>
                 <dt>Lámpara</dt>
                 <dd>

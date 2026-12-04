@@ -1,5 +1,6 @@
 import { updateWorkshop } from './actions';
 import { displayDate, labels } from './workshop';
+import { SaveButton } from './save-button';
 import { formatClp } from '../../lamparas';
 import catalog from '../../colores.json';
 
@@ -46,12 +47,16 @@ export function ProductionForm({
   const button = (operation: string, label: string) => (
     <form action={updateWorkshop}>
       {hidden(operation)}
-      <button className="btn">{label}</button>
+      <SaveButton className="btn">{label}</SaveButton>
     </form>
   );
   const editable = stage !== 'delivered';
   return (
-    <section className="management-card work-detail">
+    <section
+      id="production-panel"
+      tabIndex={-1}
+      className="management-card work-detail"
+    >
       <h2>{stage ? labels[stage] : 'Producción'}</h2>
       <details>
         <summary>Editar Instagram</summary>
@@ -66,7 +71,7 @@ export function ProductionForm({
               required
             />
           </label>
-          <button className="btn">Guardar Instagram</button>
+          <SaveButton className="btn">Guardar Instagram</SaveButton>
         </form>
       </details>
       {total !== null && !stage && (
@@ -86,7 +91,9 @@ export function ProductionForm({
             Con el abono de {formatClp.format(expected)} comienza el plazo de 14
             días corridos.
           </p>
-          <button className="btn quote-button">Confirmar abono del 50 %</button>
+          <SaveButton className="btn quote-button">
+            Confirmar abono del 50 %
+          </SaveButton>
         </form>
       )}
       {stage && (
@@ -140,7 +147,7 @@ export function ProductionForm({
                       de colores hasta siete días antes de la nueva entrega
                     </label>
                   )}
-                  <button className="btn">Guardar nueva fecha</button>
+                  <SaveButton className="btn">Guardar nueva fecha</SaveButton>
                 </form>
               </details>
               <details>
@@ -155,7 +162,7 @@ export function ProductionForm({
                     Motivo
                     <input name="reason" maxLength={300} required />
                   </label>
-                  <button className="btn">Aplicar al saldo</button>
+                  <SaveButton className="btn">Aplicar al saldo</SaveButton>
                 </form>
               </details>
             </>
@@ -187,7 +194,7 @@ export function ProductionForm({
                   ))}
               </ul>
             </details>
-            <button className="btn">Guardar colores sin costo</button>
+            <SaveButton className="btn">Guardar colores sin costo</SaveButton>
           </form>
         </details>
       )}

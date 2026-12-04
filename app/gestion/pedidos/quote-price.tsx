@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { SaveButton } from './save-button';
 import { formatClp } from '../../lamparas';
 import { confirmOrder } from './actions';
 
@@ -80,9 +81,7 @@ export function QuotePrice({
             : formatClp.format(Math.ceil(total / 2))}
         </dd>
       </dl>
-      <button className="btn quote-button" type="submit">
-        Confirmar total
-      </button>
+      <SaveButton className="btn quote-button">Confirmar total</SaveButton>
     </form>
   );
 }
