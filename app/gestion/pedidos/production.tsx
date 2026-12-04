@@ -26,6 +26,100 @@ export type Production = {
   }[];
 };
 
+const eventDate = new Intl.DateTimeFormat('es-CL', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'America/Santiago'
+});
+
+function historyValue(value: string, event: string) {
+  if (event === 'Cambio de colores sin costo') {
+    try {
+      const tones: unknown = JSON.parse(value);
+      if (
+        Array.isArray(tones) &&
+        tones.every((t) => typeof t?.nombre === 'string')
+      )
+        return tones.map((t) => t.nombre).join(', ');
+    } catch {
+      /* Older entries can contain plain text. */
+    }
+  }
+  if (
+    (event === 'Entrega reprogramada' || event === 'Abono del 50 % recibido') &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    Number.isFinite(Date.parse(value))
+  )
+    return displayDate(value);
+  if (event === 'Ajuste al saldo' && /^-?\d+$/.test(value))
+    return formatClp.format(Number(value));
+  return value;
+}
+
+function OrderHistory({ events }: { events: Production['history'] }) {
+  return (
+    <details className="history-disclosure">
+      <summary>
+        <span>Historial del pedido</span>
+        <small>
+          {events.length} {events.length === 1 ? 'movimiento' : 'movimientos'}
+        </small>
+      </summary>
+      <ol
+        className="history-stream"
+        aria-label="Movimientos del más reciente al más antiguo"
+      >
+        {events
+          .slice()
+          .reverse()
+          .map((entry, index) => {
+            const value =
+              entry.value && labels[entry.value] !== entry.event
+                ? historyValue(entry.value, entry.event)
+                : null;
+            return (
+              <li key={events.length - index}>
+                <div className="history-entry">
+                  <strong>{entry.event}</strong>
+                  <time dateTime={entry.at}>
+                    {eventDate.format(new Date(entry.at))}
+                  </time>
+                </div>
+                {entry.previous && (
+                  <p>
+                    <b>Antes</b> {historyValue(entry.previous, entry.event)}
+                  </p>
+                )}
+                {value && (
+                  <p>
+                    <b>
+                      {entry.previous
+                        ? 'Ahora'
+                        : entry.event === 'Abono del 50 % recibido'
+                          ? 'Fecha de abono'
+                          : entry.event === 'Ajuste al saldo'
+                            ? 'Ajuste'
+                            : 'Detalle'}
+                    </b>{' '}
+                    {value}
+                  </p>
+                )}
+                {entry.reason && (
+                  <p className="history-reason">
+                    <b>Motivo</b> {entry.reason}
+                  </p>
+                )}
+              </li>
+            );
+          })}
+      </ol>
+    </details>
+  );
+}
+
 export function ProductionForm({
   order: o,
   total
@@ -98,19 +192,31 @@ export function ProductionForm({
       )}
       {stage && (
         <>
-          <dl>
-            <dt>Entrega acordada</dt>
-            <dd>{displayDate(o.due!)}</dd>
-            <dt>Cambios de color hasta</dt>
-            <dd>{displayDate(o.cutoff!)} inclusive</dd>
-            <dt>Abono recibido</dt>
-            <dd>{formatClp.format(o.deposit_clp!)}</dd>
-            <dt>Ajustes</dt>
-            <dd>{formatClp.format(o.adjustment_clp)}</dd>
-            <dt>Saldo recibido</dt>
-            <dd>{formatClp.format(o.balance_received)}</dd>
-            <dt>Saldo pendiente</dt>
-            <dd>{formatClp.format(balance)}</dd>
+          <dl className="work-facts">
+            <div>
+              <dt>Entrega acordada</dt>
+              <dd>{displayDate(o.due!)}</dd>
+            </div>
+            <div>
+              <dt>Cambios de color hasta</dt>
+              <dd>{displayDate(o.cutoff!)} inclusive</dd>
+            </div>
+            <div>
+              <dt>Abono recibido</dt>
+              <dd>{formatClp.format(o.deposit_clp!)}</dd>
+            </div>
+            <div>
+              <dt>Ajustes</dt>
+              <dd>{formatClp.format(o.adjustment_clp)}</dd>
+            </div>
+            <div>
+              <dt>Saldo recibido</dt>
+              <dd>{formatClp.format(o.balance_received)}</dd>
+            </div>
+            <div>
+              <dt>Saldo pendiente</dt>
+              <dd>{formatClp.format(balance)}</dd>
+            </div>
           </dl>
           <details>
             <summary>Mensaje para el cliente</summary>
@@ -178,35 +284,7 @@ export function ProductionForm({
           </form>
         </details>
       )}
-      {o.history.length > 0 && (
-        <details>
-          <summary>Historial del pedido</summary>
-          <ol>
-            {o.history
-              .slice()
-              .reverse()
-              .map((h, i) => {
-                const describe = (value: string | null) =>
-                  value?.startsWith('[')
-                    ? (JSON.parse(value) as { nombre: string }[])
-                        .map((t) => t.nombre)
-                        .join(', ')
-                    : value;
-                return (
-                  <li key={i}>
-                    <strong>{h.event}</strong> ·{' '}
-                    {new Date(h.at).toLocaleDateString('es-CL', {
-                      timeZone: 'America/Santiago'
-                    })}
-                    {h.previous && ' · Antes: ' + describe(h.previous)}
-                    {h.value && ' · ' + (labels[h.value] ?? describe(h.value))}
-                    {h.reason && ' · ' + h.reason}
-                  </li>
-                );
-              })}
-          </ol>
-        </details>
-      )}
+      {o.history.length > 0 && <OrderHistory events={o.history} />}
     </section>
   );
 }
