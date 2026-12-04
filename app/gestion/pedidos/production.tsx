@@ -2,7 +2,7 @@ import { updateWorkshop } from './actions';
 import { displayDate, labels } from './workshop';
 import { SaveButton } from './save-button';
 import { formatClp } from '../../lamparas';
-import catalog from '../../colores.json';
+import { ToneEditor } from './tone-editor';
 
 export type Production = {
   id: string;
@@ -170,31 +170,11 @@ export function ProductionForm({
         </>
       )}
       {editable && (!o.cutoff || o.today <= o.cutoff) && (
-        <details>
+        <details className="color-disclosure">
           <summary>Cambiar colores</summary>
           <form className="quote-form" action={updateWorkshop}>
             {hidden('colors')}
-            <label>
-              Códigos en orden, separados por comas
-              <input
-                name="codes"
-                defaultValue={o.tones.map((t) => t.codigo).join(', ')}
-                required
-              />
-            </label>
-            <details>
-              <summary>Consultar colores disponibles</summary>
-              <ul>
-                {catalog.colores
-                  .filter((t) => t.disponible)
-                  .map((t) => (
-                    <li key={t.codigo}>
-                      {t.codigo} · {t.nombre}
-                    </li>
-                  ))}
-              </ul>
-            </details>
-            <SaveButton className="btn">Guardar colores sin costo</SaveButton>
+            <ToneEditor key={o.id + ':' + o.revision} initial={o.tones} />
           </form>
         </details>
       )}
