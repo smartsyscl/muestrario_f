@@ -2,6 +2,7 @@
 
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { formatClp, models, variants } from './lamparas';
+import styles from './model-picker.module.css';
 import QuoteDialog from './quote-dialog';
 
 type Tone = {
@@ -34,6 +35,56 @@ function shadeColor(tones: Tone[]) {
   return `linear-gradient(to right, ${bands.join(', ')})`;
 }
 
+function ModelPicker({ variantId, setVariant }: {
+  variantId: string;
+  setVariant: (id: string) => void;
+}) {
+  const disclosure = useRef<HTMLDetailsElement>(null);
+  const trigger = useRef<HTMLElement>(null);
+  const selected = variants.find(item => item.id === variantId);
+
+  function choose(id: string) {
+    setVariant(id);
+    if (disclosure.current) disclosure.current.open = false;
+    trigger.current?.focus();
+  }
+
+  return (
+    <details className={styles.picker} ref={disclosure}>
+      <summary ref={trigger}>
+        <span>
+          <small>Modelo y tamaño</small>
+          <strong>{selected ? selected.name : variantId === 'custom' ? 'Otro tamaño' : 'Elige una lámpara'}</strong>
+          {selected && <span className={styles.size}>{selected.modelName} · {selected.size}</span>}
+        </span>
+        <i aria-hidden="true" className={styles.chevron} />
+      </summary>
+      <div className={styles.menu}>
+        {models.map(model => (
+          <fieldset key={model.id}>
+            <legend>{model.id === 'techo' ? 'Pantallas de techo' : model.name}</legend>
+            <div className={styles.options}>
+              {model.variants.map(item => (
+                <button key={item.id} type="button" aria-pressed={variantId === item.id}
+                  onClick={() => choose(item.id)}>
+                  <strong>{item.name}</strong>
+                  <span>{item.size}</span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+        <div className={styles.actions}>
+          <button type="button" aria-pressed={variantId === 'custom'} onClick={() => choose('custom')}>
+            Cotizar otro tamaño
+          </button>
+          {variantId && <button type="button" onClick={() => choose('')}>Quitar modelo</button>}
+        </div>
+      </div>
+    </details>
+  );
+}
+
 function Studio({ tones, mobile = false, remove, copy, variantId, setVariant, quote }: {
   tones: Tone[];
   mobile?: boolean;
@@ -49,18 +100,7 @@ function Studio({ tones, mobile = false, remove, copy, variantId, setVariant, qu
     <section className="studio" aria-labelledby={headingId}>
       <figure className="lamp-preview">
         <h2 id={headingId} tabIndex={-1}>Simulación de colores</h2>
-        <label className="lamp-option">
-          Modelo y tamaño
-          <select value={variantId} onChange={event => setVariant(event.target.value)}>
-            <option value="">Elige una lámpara</option>
-            {models.map(model => (
-              <optgroup key={model.id} label={model.name}>
-                {model.variants.map(item => <option key={item.id} value={item.id}>{item.name} · {item.size}</option>)}
-              </optgroup>
-            ))}
-            <option value="custom">Otro tamaño · Solicitar cotización</option>
-          </select>
-        </label>
+        <ModelPicker variantId={variantId} setVariant={setVariant} />
         {variant && <p className="lamp-price">Precio de referencia: {formatClp.format(variant.price)} CLP</p>}
         <div className="lamp-stage" aria-hidden="true">
           <div className={`lamp ${variant ? `lamp--${variant.modelId}` : ''}`}>

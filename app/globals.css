@@ -713,13 +713,13 @@ body:has(.preview-dialog[open]) {
   to { transform: scale(1); }
 }
 
-.lamp-option, .quote-form label {
+.quote-form label {
   display: grid;
   gap: 4px;
   font-weight: 700;
 }
 
-.lamp-option select, .quote-form input, .quote-form textarea {
+.quote-form input, .quote-form textarea {
   width: 100%;
   min-height: 44px;
   padding: 8px 10px;
