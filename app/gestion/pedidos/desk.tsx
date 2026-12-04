@@ -179,7 +179,7 @@ export async function Desk({ params }: { params: Params }) {
       });
     return (
       <section>
-        <h2>Pedidos</h2>
+        <div className="management-heading"><h2>Pedidos</h2><Link className="btn quote-button" href={base + "/nuevo"}>Crear pedido</Link></div>
         <Form className="ledger-search quote-form" action={base}>
           <input type="hidden" name="estado" value={state} />
           <input type="hidden" name="vista" value="pedidos" />

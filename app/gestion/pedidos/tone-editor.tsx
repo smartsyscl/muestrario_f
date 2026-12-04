@@ -10,7 +10,7 @@ const available = catalog.colores.filter((tone) => tone.disponible);
 const normalize = (text: string) =>
   text.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
 
-export function ToneEditor({ initial }: { initial: Tone[] }) {
+export function ToneEditor({ initial, embedded = false }: { initial: Tone[]; embedded?: boolean }) {
   const [tones, setTones] = useState(initial);
   const [slot, setSlot] = useState(0);
   const [query, setQuery] = useState('');
@@ -160,7 +160,7 @@ export function ToneEditor({ initial }: { initial: Tone[] }) {
           )}
         </section>
       </fieldset>
-      <div className="tone-save">
+      {!embedded && <div className="tone-save">
         <span role="status">
           {!valid
             ? 'Elige entre 1 y 12 tonos disponibles.'
@@ -171,7 +171,7 @@ export function ToneEditor({ initial }: { initial: Tone[] }) {
         <SaveButton disabled={!valid || !changed} className="btn quote-button">
           Guardar colores sin costo
         </SaveButton>
-      </div>
+      </div>}
     </div>
   );
 }
