@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { database } from '../../db';
 import { formatClp } from '../../lamparas';
 import { configurationIssue, authorizedAdmin } from '../auth';
-import { login, logout } from './actions';
+import { completeContact, login, logout } from './actions';
 
 export const metadata: Metadata = {
   title: 'Gestión de cotizaciones · F de Francisca',
@@ -22,8 +22,8 @@ import styles from './access.module.css';
 type Order = Production & {
   id: string;
   customer_name: string;
-  customer_email: string;
-  customer_phone: string;
+  customer_email: string | null;
+  customer_phone: string | null;
   lamp_variant: {
     modelName: string;
     name: string;
@@ -225,6 +225,15 @@ export default async function OrdersPage({
                   </span>
                   <span>{order.customer_email}</span>
                   <span>{order.customer_phone}</span>
+                  {(!order.customer_email || !order.customer_phone) && <details>
+                    <summary>Completar contacto</summary>
+                    <form action={completeContact} className="quote-form">
+                      <input type="hidden" name="id" value={order.id} />
+                      {!order.customer_email && <label>Correo electrónico<input name="email" type="email" maxLength={254} /></label>}
+                      {!order.customer_phone && <label>Celular<input name="phone" type="tel" placeholder="+56912345678" pattern="[+]569[0-9]{8}" /></label>}
+                      <button className="btn">Guardar contacto</button>
+                    </form>
+                  </details>}
                 </dd>
                 <dt>Lámpara</dt>
                 <dd>

@@ -178,3 +178,20 @@ export async function updateWorkshop(form: FormData) {
   }
   redirect(path + (changed ? 'actualizado' : 'conflicto'));
 }
+
+export async function completeContact(form: FormData) {
+  if (!(await authorizedAdmin())) redirect('/gestion/pedidos');
+  const id = z.uuidv4().safeParse(form.get('id'));
+  if (!id.success) redirect('/gestion/pedidos');
+  const path = '/gestion/pedidos?folio=' + id.data;
+  const email = z.email().max(254).optional().safeParse(form.get('email') || undefined);
+  const phone = z.string().regex(/^\+569\d{8}$/).optional().safeParse(form.get('phone') || undefined);
+  if (!email.success || !phone.success || !(email.data || phone.data)) redirect(path+'&resultado=datos');
+  try {
+    await database().query(`UPDATE public.orders SET customer_email=coalesce(customer_email,$2),
+      customer_phone=coalesce(customer_phone,$3), revision=revision+1
+      WHERE id=$1 AND ((customer_email IS NULL AND $2::text IS NOT NULL) OR
+      (customer_phone IS NULL AND $3::text IS NOT NULL))`,[id.data,email.data,phone.data]);
+  } catch { redirect(path+'&resultado=error'); }
+  redirect(path);
+}

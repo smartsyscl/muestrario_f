@@ -1265,3 +1265,8 @@ body:has(.work-desk) {
     transition: transform 0.16s ease-out;
   }
 }
+
+.manual-page { max-width: 48rem; }
+.manual-page select { min-height: 44px; width: 100%; padding: .6rem; font: inherit; border-radius: .5rem; }
+.manual-page .manual-paid { display: flex; align-items: center; gap: .7rem; min-height: 44px; }
+.manual-paid input[type="checkbox"] { width: 1.25rem; min-height: 1.25rem; }
