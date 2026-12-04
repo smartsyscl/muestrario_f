@@ -941,3 +941,74 @@ body:has(.preview-dialog[open]) {
     gap: 24px;
   }
 }
+
+.management {
+  display: grid;
+  gap: 18px;
+  padding-block: 28px 48px;
+}
+
+.management h1 {
+  font-size: clamp(1.85rem, 5vw, 3rem);
+  line-height: 1.1;
+}
+
+.management-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.management-search label {
+  flex-basis: 100%;
+  font-weight: 700;
+}
+
+.management-search input {
+  flex: 1 1 240px;
+  min-height: 44px;
+  max-width: 420px;
+  border: 1px solid #856e56;
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: #fffaf3;
+}
+
+.management-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.management-card {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--editorial-paper);
+  overflow-wrap: anywhere;
+}
+
+.management-card dt {
+  margin-top: 8px;
+  font-weight: 700;
+}
+
+.management-tones {
+  padding-left: 1.3em;
+}
+
+.management-login {
+  width: min(100%, 460px);
+}
+
+.management-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}

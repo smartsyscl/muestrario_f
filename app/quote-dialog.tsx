@@ -28,6 +28,7 @@ export default function QuoteDialog({ dialog, variantId, tones }: {
       name: String(data.get('name')).trim(),
       email: String(data.get('email')).trim(),
       phone: `+569${data.get('phone')}`,
+      ...(data.get("instagram") ? { instagram: data.get("instagram") } : {}),
       variantId,
       codes: tones.map(tone => tone.codigo),
       ...(variantId === 'custom' ? { requestedSize: String(data.get('size')).trim() } : {})
@@ -44,7 +45,7 @@ export default function QuoteDialog({ dialog, variantId, tones }: {
         body: payload
       });
       const result = await response.json();
-      if (response.ok && typeof result.orderId === 'string') setOrderId(result.orderId);
+      if (response.ok && typeof result.orderId === 'string') setOrderId(result.reference ?? result.orderId);
       else setError(result.error ?? 'No pudimos guardar tu solicitud. Intenta nuevamente.');
     } catch {
       setError('No pudimos confirmar el envío. Intenta nuevamente.');
@@ -119,6 +120,7 @@ export default function QuoteDialog({ dialog, variantId, tones }: {
                   </label>
                 )}
                 <label>Nombre<input name="name" autoComplete="name" maxLength={100} required /></label>
+                <label>Instagram (opcional)<input name="instagram" placeholder="@usuario" maxLength={31} pattern="@?[A-Za-z0-9._]{1,30}" autoCapitalize="none" /></label>
                 <label>Correo electrónico<input name="email" type="email" autoComplete="email" maxLength={254} required /></label>
                 <div>
                   <label htmlFor="quote-phone">Celular</label>
