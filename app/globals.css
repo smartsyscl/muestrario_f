@@ -846,8 +846,28 @@ body:has(.preview-dialog[open]) {
   width: min(100%, 440px);
 }
 
-.quote-nav {
-  padding-inline: clamp(16px, 4vw, 28px);
+.quote-heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 12px 4px;
+  background: var(--editorial-paper);
+}
+
+.quote-heading .quote-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  color: #503824;
+  font-size: 1.5rem;
+  line-height: 1;
 }
 
 .quote-content, .quote-confirmation {
