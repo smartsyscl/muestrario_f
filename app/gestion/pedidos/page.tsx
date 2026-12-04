@@ -122,118 +122,143 @@ export default async function OrdersPage({
 
   return (
     <main className="container management work-desk">
-      <div className="management-heading">
-        <div className="work-brand">
-          <img
-            src="/img/favicon.png"
-            width="42"
-            height="42"
-            alt="F de Francisca"
-          />
+      <aside className="work-rail">
+        <img
+          className="work-mark"
+          src="/img/favicon.png"
+          width="42"
+          height="42"
+          alt="F de Francisca"
+        />
+        <nav className="work-nav" aria-label="Taller">
+          {[
+            ['', 'Resumen'],
+            ['pedidos', 'Pedidos'],
+            ['agenda', 'Agenda']
+          ].map(([key, label]) => (
+            <Link
+              key={label}
+              aria-current={
+                (folio ? 'pedidos' : (params.vista ?? '')) === key
+                  ? 'page'
+                  : undefined
+              }
+              href={'/gestion/pedidos' + (key ? '?vista=' + key : '')}
+            >
+              <svg
+                aria-hidden="true"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path
+                  d={
+                    key === 'agenda'
+                      ? 'M4 6h16v15H4z M4 10h16 M8 3v5 M16 3v5 M8 14h2 M14 14h2'
+                      : key === 'pedidos'
+                        ? 'M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6 M9 12h5'
+                        : 'M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v6H3z M14 15h7v6h-7z'
+                  }
+                />
+              </svg>
+              {label}
+            </Link>
+          ))}
+        </nav>
+      </aside>
+      <div className="work-pane">
+        <header className="management-heading">
           <h1>Agenda del taller</h1>
-        </div>
-        <form action={logout}>
-          <button className="btn" type="submit">
-            Cerrar sesión
-          </button>
-        </form>
-      </div>
-      <nav className="work-nav" aria-label="Taller">
-        {[
-          ['', 'Resumen'],
-          ['pedidos', 'Pedidos'],
-          ['agenda', 'Agenda']
-        ].map(([key, label]) => (
-          <Link
-            key={label}
-            aria-current={
-              (folio ? 'pedidos' : (params.vista ?? '')) === key
-                ? 'page'
-                : undefined
-            }
-            href={'/gestion/pedidos' + (key ? '?vista=' + key : '')}
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
-      {!folio &&
-        (await Desk({ params }).catch(() => (
-          <p role="alert">
-            No pudimos cargar la agenda. Revisa la conexión y la migración del
-            taller.
-          </p>
-        )))}
-      {lookupMessage && <p role="status">{lookupMessage}</p>}
-      {order && (
-        <div className="management-grid">
-          <section className="management-card" aria-labelledby="order-title">
-            <h2 id="order-title">Detalle del pedido</h2>
-            <p className="quote-reference">FF-{order.order_number}</p>
-            <dl>
-              <dt>Contacto</dt>
-              <dd>
-                {order.customer_name} {order.instagram && '@' + order.instagram}{' '}
-                · {order.customer_email} · {order.customer_phone}
-              </dd>
-              <dt>Lámpara</dt>
-              <dd>
-                {order.lamp_variant
-                  ? `${order.lamp_variant.modelName} · ${order.lamp_variant.name} · ${order.lamp_variant.size}`
-                  : (order.requested_size ?? 'Sin modelo especificado')}
-              </dd>
-              {order.lamp_variant && (
-                <>
-                  <dt>Precio de referencia</dt>
-                  <dd>{formatClp.format(order.lamp_variant.price)} CLP</dd>
-                </>
-              )}
-            </dl>
-            <h3>Tonos en orden</h3>
-            <ol className="management-tones">
-              {order.tones.map((tone) => (
-                <li key={tone.codigo}>
-                  <i
-                    className="tone-dot"
-                    aria-hidden="true"
-                    style={{ backgroundColor: tone.hex }}
-                  />
-                  {tone.nombre} · #{tone.codigo}
-                </li>
-              ))}
-            </ol>
-          </section>
-          <section className="management-card" aria-labelledby="total-title">
-            <h2 id="total-title">
-              {total === null
-                ? 'Confirmar importe'
-                : order.production_stage
-                  ? 'Importe del pedido'
-                  : 'Listo para cobrar'}
-            </h2>
-            {message && <p role="status">{message}</p>}
-            {total === null ? (
-              <QuotePrice
-                key={order.id}
-                id={order.id}
-                catalogPrice={order.lamp_variant?.price}
-              />
-            ) : (
+          <form action={logout}>
+            <button className="btn" type="submit">
+              Cerrar sesión
+            </button>
+          </form>
+        </header>
+        {!folio &&
+          (await Desk({ params }).catch(() => (
+            <p role="alert">
+              No pudimos cargar la agenda. Revisa la conexión y la migración del
+              taller.
+            </p>
+          )))}
+        {lookupMessage && <p role="status">{lookupMessage}</p>}
+        {order && (
+          <div className="management-grid">
+            <section className="management-card" aria-labelledby="order-title">
+              <h2 id="order-title">Detalle del pedido</h2>
+              <p className="quote-reference">FF-{order.order_number}</p>
               <dl>
-                <dt>Lámpara</dt>
-                <dd>{formatClp.format(price!)} CLP</dd>
-                <dt>Despacho</dt>
-                <dd>{formatClp.format(shipping!)} CLP</dd>
-                <dt>Total confirmado</dt>
+                <dt>Contacto</dt>
                 <dd>
-                  <strong>{formatClp.format(total)} CLP</strong>
+                  {order.customer_name}{' '}
+                  {order.instagram && '@' + order.instagram} ·{' '}
+                  {order.customer_email} · {order.customer_phone}
                 </dd>
+                <dt>Lámpara</dt>
+                <dd>
+                  {order.lamp_variant
+                    ? `${order.lamp_variant.modelName} · ${order.lamp_variant.name} · ${order.lamp_variant.size}`
+                    : (order.requested_size ?? 'Sin modelo especificado')}
+                </dd>
+                {order.lamp_variant && (
+                  <>
+                    <dt>Precio de referencia</dt>
+                    <dd>{formatClp.format(order.lamp_variant.price)} CLP</dd>
+                  </>
+                )}
               </dl>
-            )}
-          </section>
-          <ProductionForm order={order} total={total} />
-        </div>
-      )}
+              <h3>Tonos en orden</h3>
+              <ol className="management-tones">
+                {order.tones.map((tone) => (
+                  <li key={tone.codigo}>
+                    <i
+                      className="tone-dot"
+                      aria-hidden="true"
+                      style={{ backgroundColor: tone.hex }}
+                    />
+                    {tone.nombre} · #{tone.codigo}
+                  </li>
+                ))}
+              </ol>
+            </section>
+            <section className="management-card" aria-labelledby="total-title">
+              <h2 id="total-title">
+                {total === null
+                  ? 'Confirmar importe'
+                  : order.production_stage
+                    ? 'Importe del pedido'
+                    : 'Listo para cobrar'}
+              </h2>
+              {message && <p role="status">{message}</p>}
+              {total === null ? (
+                <QuotePrice
+                  key={order.id}
+                  id={order.id}
+                  catalogPrice={order.lamp_variant?.price}
+                />
+              ) : (
+                <dl>
+                  <dt>Lámpara</dt>
+                  <dd>{formatClp.format(price!)} CLP</dd>
+                  <dt>Despacho</dt>
+                  <dd>{formatClp.format(shipping!)} CLP</dd>
+                  <dt>Total confirmado</dt>
+                  <dd>
+                    <strong>{formatClp.format(total)} CLP</strong>
+                  </dd>
+                </dl>
+              )}
+            </section>
+            <ProductionForm order={order} total={total} />
+          </div>
+        )}
+      </div>
     </main>
   );
 }
