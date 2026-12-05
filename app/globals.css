@@ -857,6 +857,26 @@ body:has(.preview-dialog[open]) {
 
 .quote-dialog {
   width: min(100%, 760px);
+  overflow: hidden;
+  border-radius: 20px;
+}
+
+.quote-dialog > section {
+  max-height: inherit;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #967083 var(--editorial-paper);
+  scrollbar-width: thin;
+}
+
+@supports not (scrollbar-width: thin) {
+  .quote-dialog > section::-webkit-scrollbar { width: 8px; }
+  .quote-dialog > section::-webkit-scrollbar-track { background: var(--editorial-paper); }
+  .quote-dialog > section::-webkit-scrollbar-thumb { background: #967083; border-radius: 99px; }
+}
+
+@media (forced-colors: active) {
+  .quote-dialog > section { scrollbar-color: auto; }
 }
 
 .quote-dialog--confirmed {
