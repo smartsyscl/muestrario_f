@@ -3,6 +3,7 @@ import { database } from '../../db';
 import { z } from 'zod';
 import catalog from '../../colores.json';
 import { communesFor, deliveryFee, regions } from '../../delivery';
+import { mpEnabled } from '../../mercadopago';
 import { variants } from '../../lamparas';
 
 export const runtime = 'nodejs';
@@ -85,17 +86,18 @@ export async function POST(request: Request) {
   if (delivery) identity.push(JSON.stringify(delivery));
   const hash = createHash('sha256').update(JSON.stringify(identity)).digest('hex');
 
+  const checkout = !!(mpEnabled() && variant && delivery);
   try {
     const { rows: [order] } = await database().query<{ id: string; order_number: string; status: string }>(
-      `INSERT INTO public.orders (id, idempotency_key, request_hash, customer_name, customer_email, customer_phone, tones, pattern, lamp_variant, requested_size, instagram, delivery)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+      `INSERT INTO public.orders (id, idempotency_key, request_hash, customer_name, customer_email, customer_phone, tones, pattern, lamp_variant, requested_size, instagram, delivery,status,item_clp,shipping_clp,quote_confirmed_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, CASE WHEN $14::int IS NOT NULL THEN now() END)
        ON CONFLICT (idempotency_key) DO UPDATE SET idempotency_key = EXCLUDED.idempotency_key
          WHERE orders.request_hash = EXCLUDED.request_hash
        RETURNING id, order_number, status`,
-      [randomUUID(), key.data, hash, name, email, phone, JSON.stringify(tones), pattern, variant ? JSON.stringify(variant) : null, requestedSize ?? null, instagram?.replace(/^@/, "").toLowerCase() ?? null, delivery ? JSON.stringify({ ...delivery, fee: delivery.method === "shipping" ? deliveryFee : 0 }) : null]
+      [randomUUID(), key.data, hash, name, email, phone, JSON.stringify(tones), pattern, variant ? JSON.stringify(variant) : null, requestedSize ?? null, instagram?.replace(/^@/, "").toLowerCase() ?? null, delivery ? JSON.stringify({ ...delivery, fee: delivery.method === "shipping" ? deliveryFee : 0 }) : null, checkout ? 'quote_ready' : 'quote_requested', checkout ? variant!.price : null, checkout ? (delivery!.method==='shipping' ? deliveryFee : 0) : null]
     );
     if (!order) return response({ error: 'Este intento ya se usó con otro pedido.' }, 409);
-    return response({ orderId: order.id, reference: `FF-${order.order_number}`, status: order.status }, 200);
+    return response({ orderId: order.id, reference: `FF-${order.order_number}`, status: order.status, checkout: checkout && order.status==='quote_ready' }, 200);
   } catch {
     console.error('No se pudo guardar la solicitud de cotización.');
     return response({ error: 'El servicio de pedidos no está disponible. Vuelve a intentar.' }, 503);

@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false }
 };
 
+import { mpEnabled } from '../../mercadopago';
 import { QuotePrice } from './quote-price';
 import { Desk, type Params } from './desk';
 import { ProductionForm, type Production } from './production';
@@ -293,6 +294,12 @@ export default async function OrdersPage({
                     <strong>{formatClp.format(total)} CLP</strong>
                   </dd>
                 </dl>
+              )}
+              {mpEnabled() && order.deposit_on_item && total !== null && !order.production_stage && (
+                <form action="/api/mercadopago/checkout" method="post">
+                  <input type="hidden" name="order" value={order.id} />
+                  <button className="btn">Abrir enlace de abono de prueba</button>
+                </form>
               )}
             </section>
             <ProductionForm order={order} total={total} />
