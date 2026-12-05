@@ -762,7 +762,24 @@ body:has(.preview-dialog[open]) {
 }
 
 .lamp-price {
-  margin-top: 6px;
+  display: grid;
+  gap: .25rem;
+  margin-block: 1rem;
+  color: #503824;
+}
+.lamp-price-amount {
+  font-size: clamp(2.4rem, 4.5vw, 3.4rem);
+  font-weight: 800;
+  letter-spacing: -.045em;
+  line-height: 1.1;
+}
+.lamp-price-amount small {
+  font-size: .9rem;
+  letter-spacing: 0;
+}
+.lamp-price > small {
+  margin-top: .25rem;
+  color: var(--text-muted);
 }
 
 .lamp--techo .lamp-shade, .lamp--base-cilindrica .lamp-shade, .lamp--pie .lamp-shade {

@@ -100,7 +100,14 @@ function Studio({ tones, mobile = false, remove, variantId, setVariant, quote }:
       <figure className="lamp-preview">
         <h2 id={headingId} tabIndex={-1}>Personaliza tu lámpara</h2>
         <ModelPicker variantId={variantId} setVariant={setVariant} />
-        {variant && <p className="lamp-price">Precio de referencia: <strong>{formatClp.format(variant.price)} CLP</strong></p>}
+        {variant && (
+          <div className="lamp-price">
+            <p>Precio de referencia</p>
+            <strong className="lamp-price-amount">{formatClp.format(variant.price)} <small>CLP</small></strong>
+            <p>Abono estimado (50 %) <strong>{formatClp.format(Math.ceil(variant.price / 2))}</strong></p>
+            <small>Despacho aparte. Envíos a todo Chile. En la Región Metropolitana, el valor depende de la comuna.</small>
+          </div>
+        )}
         <div className="lamp-stage" aria-hidden="true">
           <div className={`lamp ${variant ? `lamp--${variant.modelId}` : ''}`}>
             <div className="lamp-shade" style={{ '--shade': shadeColor(tones) } as CSSProperties} />
