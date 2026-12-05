@@ -12,6 +12,7 @@ export default function QuoteDialog({ dialog, variantId, tones }: {
   const [method, setMethod] = useState('pickup');
   const [region, setRegion] = useState('');
   const fee = method === 'pickup' ? 0 : deliveryFee;
+  const [showDetails, setShowDetails] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [customReceipt, setCustomReceipt] = useState(false);
@@ -105,31 +106,31 @@ export default function QuoteDialog({ dialog, variantId, tones }: {
                 </button>
               </form>
             </header>
-            <p>Revisa tu selección y déjanos tus datos de contacto.</p>
             <div className="quote-layout">
               <section className="quote-summary" aria-labelledby="quote-summary-title">
                 <div className="quote-swatches" aria-hidden="true">
                   {tones.map(tone => <span key={tone.codigo} style={{ backgroundColor: tone.hex }} />)}
                 </div>
-                <h3 id="quote-summary-title">Tu lámpara</h3>
-                <p className="quote-model">{variant ? `${variant.modelName} · ${variant.name}` : 'A medida'}</p>
-                {variant && <p>{variant.size}</p>}
-                <ul className="quote-tone-list" aria-label="Tonos Cotton seleccionados">
-                  {tones.map(tone => <li key={tone.codigo}>{tone.nombre} <span>#{tone.codigo}</span></li>)}
-                </ul>
-                <div className="quote-total">
-                  <span>{variant ? 'Precio de referencia' : 'Precio'}</span>
-                  <strong>{variant ? `${formatClp.format(variant.price)} CLP` : 'Por cotizar'}</strong>
+                <h3 id="quote-summary-title" className="quote-model">{variant?.name ?? 'Lámpara a medida'}</h3>
+                {variant && <p>{variant.modelName}</p>}
+                <div className="checkout-deposit">
+                  <span>{variant ? 'Abono estimado · 50 %' : 'Precio y abono'}</span>
+                  <strong>{variant ? formatClp.format(Math.ceil(variant.price / 2)) : 'Por cotizar'}</strong>
                 </div>
-                {variant && <div className="quote-total">
-                  <span>Abono estimado del 50 %</span>
-                  <strong>{formatClp.format(Math.ceil(variant.price / 2))} CLP</strong>
-                </div>}
-                <div className="quote-total"><span>{method === 'pickup' ? 'Retiro en el taller' : 'Despacho de prueba'}</span><strong>{formatClp.format(fee)}</strong></div>
-                {variant && <>
-                  <div className="quote-total"><span>Total estimado</span><strong>{formatClp.format(variant.price + fee)}</strong></div>
-                  <div className="quote-total"><span>Saldo final con entrega</span><strong>{formatClp.format(Math.floor(variant.price / 2) + fee)}</strong></div>
-                </>}
+                <button type="button" className="checkout-toggle" aria-expanded={showDetails}
+                  aria-controls="checkout-details" onClick={() => setShowDetails(!showDetails)}>
+                  {showDetails ? 'Ocultar detalle' : 'Ver detalle del pedido'}
+                  <span aria-hidden="true">{showDetails ? '−' : '+'}</span>
+                </button>
+                <div id="checkout-details" className="checkout-details" data-open={showDetails}>
+                  {variant && <p>{variant.size}</p>}
+                  <ul className="quote-tone-list" aria-label="Tonos Cotton seleccionados">
+                    {tones.map(tone => <li key={tone.codigo}>{tone.nombre} <span>#{tone.codigo}</span></li>)}
+                  </ul>
+                  {variant && <div className="quote-total"><span>Lámpara</span><strong>{formatClp.format(variant.price)}</strong></div>}
+                  <div className="quote-total"><span>{method === 'pickup' ? 'Retiro en el taller' : 'Despacho de prueba'}</span><strong>{formatClp.format(fee)}</strong></div>
+                  {variant && <div className="quote-total"><span>Total estimado</span><strong>{formatClp.format(variant.price + fee)}</strong></div>}
+                </div>
               </section>
               <form className="quote-form" onSubmit={send}>
                 <h3>Datos de contacto</h3>
@@ -148,13 +149,15 @@ export default function QuoteDialog({ dialog, variantId, tones }: {
                   </div>
                   <p id="quote-phone-help">Escribe los 8 dígitos que siguen al +56 9.</p>
                 </div>
-                <h3>Entrega</h3>
-                <label>¿Cómo quieres recibir tu lámpara?
-                  <select value={method} onChange={e => setMethod(e.target.value)}>
-                    <option value="pickup">Retiro en el taller · Gratis</option>
-                    <option value="shipping">Envío a domicilio · {formatClp.format(deliveryFee)}</option>
-                  </select>
-                </label>
+                <fieldset className="checkout-delivery">
+                  <legend>Entrega</legend>
+                  {(['pickup', 'shipping'] as const).map(value => (
+                    <label key={value}>
+                      <input type="radio" name="deliveryMethod" value={value} checked={method === value} onChange={() => setMethod(value)} />
+                      <span>{value === 'pickup' ? 'Retiro en taller' : 'Envío a domicilio'}<strong>{value === 'pickup' ? 'Gratis' : formatClp.format(deliveryFee)}</strong></span>
+                    </label>
+                  ))}
+                </fieldset>
                 {method === 'shipping' && <>
                   <p>Tarifa de prueba para todo Chile. El despacho se suma al saldo final.</p>
                   <label>Región<select name="region" required value={region} onChange={e => setRegion(e.target.value)}><option value="">Selecciona tu región</option>{regions.map(r => <option key={r}>{r}</option>)}</select></label>
@@ -164,7 +167,10 @@ export default function QuoteDialog({ dialog, variantId, tones }: {
                   </select></label>
                   <label>Dirección de entrega<input name="address" autoComplete="street-address" placeholder="Calle, número y departamento o casa" required maxLength={250} /></label>
                 </>}
-                <p className="quote-note">{variant ? 'El abono mostrado se calcula sobre la lámpara. Confirmaremos el total con despacho antes de pedirte el pago. La fabricación comienza al recibir el abono.' : 'Revisaremos las medidas y te enviaremos el precio y el abono antes de fabricar.'}</p>
+                {variant && <div className="checkout-balance" aria-live="polite">
+                  <span>Saldo final con entrega</span><strong>{formatClp.format(Math.floor(variant.price / 2) + fee)}</strong>
+                </div>}
+                <p className="quote-note">{variant ? 'El taller confirmará el total y te contactará para coordinar el abono.' : 'Revisaremos las medidas y te enviaremos el precio y el abono antes de fabricar.'}</p>
                 {error && <p className="quote-error" role="alert">{error}</p>}
                 <button type="submit" className="btn quote-button" disabled={busy}>
                   {busy ? 'Guardando…' : variant ? 'Enviar pedido' : 'Solicitar cotización'}
