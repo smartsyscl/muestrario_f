@@ -15,6 +15,7 @@ export default function QuoteDialog({ dialog, variantId, tones }: {
   const [showDetails, setShowDetails] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [payOrder,setPayOrder] = useState('');
   const [customReceipt, setCustomReceipt] = useState(false);
   const [orderId, setOrderId] = useState('');
   const [copyStatus, setCopyStatus] = useState('');
@@ -53,6 +54,7 @@ export default function QuoteDialog({ dialog, variantId, tones }: {
       });
       const result = await response.json();
       if (response.ok && typeof result.orderId === 'string') {
+        setPayOrder(result.checkout ? result.orderId : '');
         setCustomReceipt(variantId === 'custom');
         setOrderId(result.reference ?? result.orderId);
       }
@@ -81,7 +83,11 @@ export default function QuoteDialog({ dialog, variantId, tones }: {
         <section className="quote-confirmation">
           <span className="quote-confirmation-mark" aria-hidden="true">✓</span>
           <h2 ref={confirmationTitle} id="quote-title" tabIndex={-1}>{customReceipt ? 'Cotización recibida' : 'Pedido recibido'}</h2>
-          <p>Te contactaremos para confirmar el total con despacho y coordinar el abono.</p>
+          {payOrder ? <form action="/api/mercadopago/checkout" method="post">
+            <input type="hidden" name="order" value={payOrder} />
+            <input type="hidden" name="key" value={attempt.current?.key} />
+            <button className="btn quote-button">Pagar abono en Mercado Pago · Prueba</button>
+          </form> : <p>Te contactaremos para confirmar el total con despacho y coordinar el abono.</p>}
           <div className="quote-ticket">
             <p>Número de pedido</p>
             <strong className="quote-reference">{orderId}</strong>
