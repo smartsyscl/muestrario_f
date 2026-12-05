@@ -46,7 +46,7 @@ export async function createManual(form: FormData): Promise<string | { id: strin
       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,
         CASE WHEN $14::date IS NULL THEN 'quote_requested' ELSE 'quote_ready' END,$12,$13,
         CASE WHEN $14::date IS NOT NULL THEN now() END,CASE WHEN $14::date IS NOT NULL THEN 'making' END,
-        $14,($12::int+$13::int+1)/2,$14::date+14,$14::date+7,
+        $14,($12::int+1)/2,$14::date+14,$14::date+7,
         jsonb_build_array(jsonb_build_object('event','Pedido creado manualmente','at',now())) ||
         CASE WHEN $14::date IS NULL THEN '[]'::jsonb ELSE jsonb_build_array(jsonb_build_object('event','Abono del 50 % recibido','at',now(),'value',$14::date)) END)
       ON CONFLICT (idempotency_key) DO UPDATE SET idempotency_key=excluded.idempotency_key

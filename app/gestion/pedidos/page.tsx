@@ -21,6 +21,7 @@ import styles from './access.module.css';
 
 type Order = Production & {
   id: string;
+  delivery: { method: 'pickup' | 'shipping'; fee: number; region?: string; commune?: string; address?: string } | null;
   customer_name: string;
   customer_email: string | null;
   customer_phone: string | null;
@@ -107,7 +108,7 @@ export default async function OrdersPage({
     try {
       const result = await database().query<Order>(
         `SELECT id, customer_name, customer_email, customer_phone,
-                lamp_variant, requested_size, tones, status, item_clp, shipping_clp, order_number, instagram, revision, history, production_stage, deposit_clp, adjustment_clp, balance_received, delivery_date::text AS due, color_deadline::text AS cutoff, ${todaySql}::text AS today
+                delivery, deposit_on_item, lamp_variant, requested_size, tones, status, item_clp, shipping_clp, order_number, instagram, revision, history, production_stage, deposit_clp, adjustment_clp, balance_received, delivery_date::text AS due, color_deadline::text AS cutoff, ${todaySql}::text AS today
          FROM public.orders WHERE id = $1`,
         [id.data]
       );
@@ -235,6 +236,7 @@ export default async function OrdersPage({
                     </form>
                   </details>}
                 </dd>
+                {order.delivery && <><dt>Entrega</dt><dd>{order.delivery.method === 'pickup' ? 'Retiro en el taller' : [order.delivery.address, order.delivery.commune, order.delivery.region].join(', ')}</dd></>}
                 <dt>Lámpara</dt>
                 <dd>
                   {order.lamp_variant
@@ -275,11 +277,14 @@ export default async function OrdersPage({
                 <QuotePrice
                   key={order.id}
                   id={order.id}
+                  suggestedShipping={order.delivery?.fee}
+                  depositOnItem={order.deposit_on_item}
                   catalogPrice={order.lamp_variant?.price}
                 />
               ) : (
                 <dl>
-                  <dt>Lámpara</dt>
+                  {order.delivery && <><dt>Entrega</dt><dd>{order.delivery.method === 'pickup' ? 'Retiro en el taller' : [order.delivery.address, order.delivery.commune, order.delivery.region].join(', ')}</dd></>}
+                <dt>Lámpara</dt>
                   <dd>{formatClp.format(price!)} CLP</dd>
                   <dt>Despacho</dt>
                   <dd>{formatClp.format(shipping!)} CLP</dd>

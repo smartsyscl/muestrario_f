@@ -105,7 +105,7 @@ function Studio({ tones, mobile = false, remove, variantId, setVariant, quote }:
             <p>Precio de referencia</p>
             <strong className="lamp-price-amount">{formatClp.format(variant.price)} <small>CLP</small></strong>
             <p>Abono estimado (50 %) <strong>{formatClp.format(Math.ceil(variant.price / 2))}</strong></p>
-            <small>Despacho aparte. Envíos a todo Chile. En la Región Metropolitana, el valor depende de la comuna.</small>
+            <small>Retiro en el taller o envío a todo Chile. El despacho se suma al saldo final.</small>
           </div>
         )}
         <div className="lamp-stage" aria-hidden="true">

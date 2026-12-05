@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { database } from '../../db';
 import { z } from 'zod';
 import catalog from '../../colores.json';
+import { deliveryFee, regions } from '../../delivery';
 import { variants } from '../../lamparas';
 
 export const runtime = 'nodejs';
@@ -9,6 +10,10 @@ export const runtime = 'nodejs';
 const maxBodyBytes = 4096;
 const availableTones = new Map(catalog.colores.filter(tone => tone.disponible).map(tone => [tone.codigo, tone]));
 const schema = z.strictObject({
+  delivery: z.discriminatedUnion('method', [
+    z.strictObject({ method: z.literal('pickup') }),
+    z.strictObject({ method: z.literal('shipping'), region: z.enum(regions), commune: z.string().trim().min(1).max(100), address: z.string().trim().min(1).max(250) })
+  ]).optional(),
   name: z.string().trim().min(1).max(100).regex(/^[^\u0000-\u001f\u007f]+$/u),
   instagram: z.string().trim().regex(/^@?[A-Za-z0-9._]{1,30}$/).optional(),
   email: z.string().trim().max(254).pipe(z.email()),
@@ -76,16 +81,18 @@ export async function POST(request: Request) {
   const variant = variants.find(item => item.id === variantId);
   const identity = variantId ? [name, email, phone, codes, variantId, requestedSize ?? null] : [name, email, phone, codes];
   if (instagram) identity.push(instagram.replace(/^@/, "").toLowerCase());
+  const delivery = parsed.data.delivery;
+  if (delivery) identity.push(JSON.stringify(delivery));
   const hash = createHash('sha256').update(JSON.stringify(identity)).digest('hex');
 
   try {
     const { rows: [order] } = await database().query<{ id: string; order_number: string; status: string }>(
-      `INSERT INTO public.orders (id, idempotency_key, request_hash, customer_name, customer_email, customer_phone, tones, pattern, lamp_variant, requested_size, instagram)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+      `INSERT INTO public.orders (id, idempotency_key, request_hash, customer_name, customer_email, customer_phone, tones, pattern, lamp_variant, requested_size, instagram, delivery)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
        ON CONFLICT (idempotency_key) DO UPDATE SET idempotency_key = EXCLUDED.idempotency_key
          WHERE orders.request_hash = EXCLUDED.request_hash
        RETURNING id, order_number, status`,
-      [randomUUID(), key.data, hash, name, email, phone, JSON.stringify(tones), pattern, variant ? JSON.stringify(variant) : null, requestedSize ?? null, instagram?.replace(/^@/, "").toLowerCase() ?? null]
+      [randomUUID(), key.data, hash, name, email, phone, JSON.stringify(tones), pattern, variant ? JSON.stringify(variant) : null, requestedSize ?? null, instagram?.replace(/^@/, "").toLowerCase() ?? null, delivery ? JSON.stringify({ ...delivery, fee: delivery.method === "shipping" ? deliveryFee : 0 }) : null]
     );
     if (!order) return response({ error: 'Este intento ya se usó con otro pedido.' }, 409);
     return response({ orderId: order.id, reference: `FF-${order.order_number}`, status: order.status }, 200);
