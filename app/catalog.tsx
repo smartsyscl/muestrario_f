@@ -159,7 +159,7 @@ function Studio({ tones, mobile = false, remove, variantId, setVariant, quote }:
   );
 }
 
-export default function Catalog({ colors }: { colors: Tone[] }) {
+export default function Catalog({ colors, paymentsEnabled }: { colors: Tone[]; paymentsEnabled: boolean }) {
   const [codes, setCodes] = useState<string[]>([]);
   const [variantId, setVariant] = useState('');
   const quoteDialog = useRef<HTMLDialogElement>(null);
@@ -348,7 +348,7 @@ export default function Catalog({ colors }: { colors: Tone[] }) {
         {previewOpen && <Studio {...studioProps} mobile />}
         {previewOpen && toast}
       </dialog>
-      <QuoteDialog dialog={quoteDialog} variantId={variantId} tones={tones} />
+      <QuoteDialog paymentsEnabled={paymentsEnabled} dialog={quoteDialog} variantId={variantId} tones={tones} />
       {!previewOpen && toast}
     </>
   );

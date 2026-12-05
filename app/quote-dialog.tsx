@@ -4,7 +4,8 @@ import { type FormEvent, type RefObject, useEffect, useRef, useState } from 'rea
 import { communesFor, deliveryFee, regions } from './delivery';
 import { formatClp, variants } from './lamparas';
 
-export default function QuoteDialog({ dialog, variantId, tones }: {
+export default function QuoteDialog({ paymentsEnabled, dialog, variantId, tones }: {
+  paymentsEnabled: boolean;
   dialog: RefObject<HTMLDialogElement | null>;
   variantId: string;
   tones: { codigo: string; nombre: string; hex: string }[];
@@ -15,9 +16,17 @@ export default function QuoteDialog({ dialog, variantId, tones }: {
   const [showDetails, setShowDetails] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const paymentForm = useRef<HTMLFormElement>(null);
+  const autoPay = useRef(false);
   const [payOrder,setPayOrder] = useState('');
   const [customReceipt, setCustomReceipt] = useState(false);
   const [orderId, setOrderId] = useState('');
+  useEffect(() => {
+    if (payOrder && autoPay.current && paymentForm.current) {
+      autoPay.current = false;
+      paymentForm.current.requestSubmit();
+    }
+  }, [payOrder]);
   const [copyStatus, setCopyStatus] = useState('');
   const confirmationTitle = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -54,6 +63,7 @@ export default function QuoteDialog({ dialog, variantId, tones }: {
       });
       const result = await response.json();
       if (response.ok && typeof result.orderId === 'string') {
+        autoPay.current = result.checkout === true;
         setPayOrder(result.checkout ? result.orderId : '');
         setCustomReceipt(variantId === 'custom');
         setOrderId(result.reference ?? result.orderId);
@@ -83,7 +93,7 @@ export default function QuoteDialog({ dialog, variantId, tones }: {
         <section className="quote-confirmation">
           <span className="quote-confirmation-mark" aria-hidden="true">✓</span>
           <h2 ref={confirmationTitle} id="quote-title" tabIndex={-1}>{customReceipt ? 'Cotización recibida' : 'Pedido recibido'}</h2>
-          {payOrder ? <form action="/api/mercadopago/checkout" method="post">
+          {payOrder ? <form ref={paymentForm} action="/api/mercadopago/checkout" method="post">
             <input type="hidden" name="order" value={payOrder} />
             <input type="hidden" name="key" value={attempt.current?.key} />
             <button className="btn quote-button">Pagar abono en Mercado Pago · Prueba</button>
@@ -176,10 +186,10 @@ export default function QuoteDialog({ dialog, variantId, tones }: {
                 {variant && <div className="checkout-balance" aria-live="polite">
                   <span>Saldo final con entrega</span><strong>{formatClp.format(Math.floor(variant.price / 2) + fee)}</strong>
                 </div>}
-                <p className="quote-note">{variant ? 'El taller confirmará el total y te contactará para coordinar el abono.' : 'Revisaremos las medidas y te enviaremos el precio y el abono antes de fabricar.'}</p>
+                <p className="quote-note">{variant ? (paymentsEnabled ? 'Al continuar, guardaremos tu pedido y abriremos Mercado Pago en modo de prueba.' : 'El pago en línea está deshabilitado en este despliegue. El taller te contactará para coordinar el abono.') : 'Revisaremos las medidas y te enviaremos el precio y el abono antes de fabricar.'}</p>
                 {error && <p className="quote-error" role="alert">{error}</p>}
                 <button type="submit" className="btn quote-button" disabled={busy}>
-                  {busy ? 'Guardando…' : variant ? 'Enviar pedido' : 'Solicitar cotización'}
+                  {busy ? 'Guardando…' : variant ? (paymentsEnabled ? 'Continuar al pago del abono' : 'Enviar pedido') : 'Solicitar cotización'}
                 </button>
               </form>
             </div>
