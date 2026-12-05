@@ -100,7 +100,7 @@ function Studio({ tones, mobile = false, remove, variantId, setVariant, quote }:
       <figure className="lamp-preview">
         <h2 id={headingId} tabIndex={-1}>Personaliza tu lámpara</h2>
         <ModelPicker variantId={variantId} setVariant={setVariant} />
-        {variant && <p className="lamp-price">Precio de referencia: {formatClp.format(variant.price)} CLP</p>}
+        {variant && <p className="lamp-price">Precio de referencia: <strong>{formatClp.format(variant.price)} CLP</strong></p>}
         <div className="lamp-stage" aria-hidden="true">
           <div className={`lamp ${variant ? `lamp--${variant.modelId}` : ''}`}>
             <div className="lamp-shade" style={{ '--shade': shadeColor(tones) } as CSSProperties} />
@@ -137,12 +137,12 @@ function Studio({ tones, mobile = false, remove, variantId, setVariant, quote }:
           <button type="button" className="btn quote-button" onClick={quote}
             disabled={!tones.length || !variantId}
             aria-describedby={!tones.length || !variantId ? headingId + '-requisitos' : undefined}>
-            Solicitar cotización
+            {variantId === 'custom' ? 'Solicitar cotización' : 'Revisar pedido'}
           </button>
           {(!tones.length || !variantId) && (
             <p id={headingId + '-requisitos'}>
-              {!tones.length && !variantId ? 'Elige un modelo y al menos un tono para cotizar.'
-                : !variantId ? 'Elige un modelo para cotizar.' : 'Elige al menos un tono para cotizar.'}
+              {!tones.length && !variantId ? 'Elige un modelo y al menos un tono para continuar.'
+                : !variantId ? 'Elige un modelo para continuar.' : 'Elige al menos un tono para continuar.'}
             </p>
           )}
         </div>

@@ -10,6 +10,7 @@ export default function QuoteDialog({ dialog, variantId, tones }: {
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [customReceipt, setCustomReceipt] = useState(false);
   const [orderId, setOrderId] = useState('');
   const [copyStatus, setCopyStatus] = useState('');
   const confirmationTitle = useRef<HTMLHeadingElement>(null);
@@ -45,7 +46,10 @@ export default function QuoteDialog({ dialog, variantId, tones }: {
         body: payload
       });
       const result = await response.json();
-      if (response.ok && typeof result.orderId === 'string') setOrderId(result.reference ?? result.orderId);
+      if (response.ok && typeof result.orderId === 'string') {
+        setCustomReceipt(variantId === 'custom');
+        setOrderId(result.reference ?? result.orderId);
+      }
       else setError(result.error ?? 'No pudimos guardar tu solicitud. Intenta nuevamente.');
     } catch {
       setError('No pudimos confirmar el envío. Intenta nuevamente.');
@@ -70,8 +74,8 @@ export default function QuoteDialog({ dialog, variantId, tones }: {
       {orderId ? (
         <section className="quote-confirmation">
           <span className="quote-confirmation-mark" aria-hidden="true">✓</span>
-          <h2 ref={confirmationTitle} id="quote-title" tabIndex={-1}>Cotización recibida</h2>
-          <p>Te contactaremos para confirmar el precio final y la entrega.</p>
+          <h2 ref={confirmationTitle} id="quote-title" tabIndex={-1}>{customReceipt ? 'Cotización recibida' : 'Pedido recibido'}</h2>
+          <p>Te contactaremos para confirmar el total con despacho y coordinar el abono.</p>
           <div className="quote-ticket">
             <p>Número de pedido</p>
             <strong className="quote-reference">{orderId}</strong>
@@ -89,9 +93,9 @@ export default function QuoteDialog({ dialog, variantId, tones }: {
       ) : (
           <section className="quote-content">
             <header className="quote-heading">
-              <h2 id="quote-title">Solicitar cotización</h2>
+              <h2 id="quote-title">{variant ? 'Revisar pedido' : 'Solicitar cotización'}</h2>
               <form method="dialog">
-                <button className="btn quote-close" type="submit" aria-label="Cerrar cotización" autoFocus>
+                <button className="btn quote-close" type="submit" aria-label={variant ? 'Cerrar pedido' : 'Cerrar cotización'} autoFocus>
                   <span aria-hidden="true">×</span>
                 </button>
               </form>
@@ -112,6 +116,10 @@ export default function QuoteDialog({ dialog, variantId, tones }: {
                   <span>{variant ? 'Precio de referencia' : 'Precio'}</span>
                   <strong>{variant ? `${formatClp.format(variant.price)} CLP` : 'Por cotizar'}</strong>
                 </div>
+                {variant && <div className="quote-total">
+                  <span>Abono estimado del 50 %</span>
+                  <strong>{formatClp.format(Math.ceil(variant.price / 2))} CLP</strong>
+                </div>}
               </section>
               <form className="quote-form" onSubmit={send}>
                 <h3>Datos de contacto</h3>
@@ -130,10 +138,10 @@ export default function QuoteDialog({ dialog, variantId, tones }: {
                   </div>
                   <p id="quote-phone-help">Escribe los 8 dígitos que siguen al +56 9.</p>
                 </div>
-                <p className="quote-note">Al enviar, guardaremos tu solicitud. El precio final y la entrega se confirman después.</p>
+                <p className="quote-note">{variant ? 'El abono mostrado se calcula sobre la lámpara. Confirmaremos el total con despacho antes de pedirte el pago. La fabricación comienza al recibir el abono.' : 'Revisaremos las medidas y te enviaremos el precio y el abono antes de fabricar.'}</p>
                 {error && <p className="quote-error" role="alert">{error}</p>}
                 <button type="submit" className="btn quote-button" disabled={busy}>
-                  {busy ? 'Guardando…' : 'Enviar solicitud'}
+                  {busy ? 'Guardando…' : variant ? 'Enviar pedido' : 'Solicitar cotización'}
                 </button>
               </form>
             </div>
