@@ -1,7 +1,7 @@
 'use client';
 
 import { type FormEvent, type RefObject, useEffect, useRef, useState } from 'react';
-import { deliveryFee, regions } from './delivery';
+import { communesFor, deliveryFee, regions } from './delivery';
 import { formatClp, variants } from './lamparas';
 
 export default function QuoteDialog({ dialog, variantId, tones }: {
@@ -10,6 +10,7 @@ export default function QuoteDialog({ dialog, variantId, tones }: {
   tones: { codigo: string; nombre: string; hex: string }[];
 }) {
   const [method, setMethod] = useState('pickup');
+  const [region, setRegion] = useState('');
   const fee = method === 'pickup' ? 0 : deliveryFee;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -156,8 +157,11 @@ export default function QuoteDialog({ dialog, variantId, tones }: {
                 </label>
                 {method === 'shipping' && <>
                   <p>Tarifa de prueba para todo Chile. El despacho se suma al saldo final.</p>
-                  <label>Región<select name="region" required defaultValue=""><option value="">Selecciona tu región</option>{regions.map(r => <option key={r}>{r}</option>)}</select></label>
-                  <label>Comuna<input name="commune" required maxLength={100} /></label>
+                  <label>Región<select name="region" required value={region} onChange={e => setRegion(e.target.value)}><option value="">Selecciona tu región</option>{regions.map(r => <option key={r}>{r}</option>)}</select></label>
+                  <label>Comuna<select key={region} name="commune" required disabled={!region} defaultValue="">
+                    <option value="">{region ? 'Selecciona tu comuna' : 'Selecciona primero tu región'}</option>
+                    {communesFor(region).map(name => <option key={name}>{name}</option>)}
+                  </select></label>
                   <label>Dirección de entrega<input name="address" autoComplete="street-address" placeholder="Calle, número y departamento o casa" required maxLength={250} /></label>
                 </>}
                 <p className="quote-note">{variant ? 'El abono mostrado se calcula sobre la lámpara. Confirmaremos el total con despacho antes de pedirte el pago. La fabricación comienza al recibir el abono.' : 'Revisaremos las medidas y te enviaremos el precio y el abono antes de fabricar.'}</p>

@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { database } from '../../db';
 import { z } from 'zod';
 import catalog from '../../colores.json';
-import { deliveryFee, regions } from '../../delivery';
+import { communesFor, deliveryFee, regions } from '../../delivery';
 import { variants } from '../../lamparas';
 
 export const runtime = 'nodejs';
@@ -13,7 +13,7 @@ const schema = z.strictObject({
   delivery: z.discriminatedUnion('method', [
     z.strictObject({ method: z.literal('pickup') }),
     z.strictObject({ method: z.literal('shipping'), region: z.enum(regions), commune: z.string().trim().min(1).max(100), address: z.string().trim().min(1).max(250) })
-  ]).optional(),
+  ]).refine(d => d.method === 'pickup' || communesFor(d.region).includes(d.commune)).optional(),
   name: z.string().trim().min(1).max(100).regex(/^[^\u0000-\u001f\u007f]+$/u),
   instagram: z.string().trim().regex(/^@?[A-Za-z0-9._]{1,30}$/).optional(),
   email: z.string().trim().max(254).pipe(z.email()),
