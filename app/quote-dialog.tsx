@@ -1,6 +1,7 @@
 'use client';
 
 import { type FormEvent, type RefObject, useEffect, useRef, useState } from 'react';
+import { deliveryFee, regions } from './delivery';
 import { formatClp, variants } from './lamparas';
 
 export default function QuoteDialog({ dialog, variantId, tones }: {
@@ -8,6 +9,8 @@ export default function QuoteDialog({ dialog, variantId, tones }: {
   variantId: string;
   tones: { codigo: string; nombre: string; hex: string }[];
 }) {
+  const [method, setMethod] = useState('pickup');
+  const fee = method === 'pickup' ? 0 : deliveryFee;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [customReceipt, setCustomReceipt] = useState(false);
@@ -30,6 +33,7 @@ export default function QuoteDialog({ dialog, variantId, tones }: {
       email: String(data.get('email')).trim(),
       phone: `+569${data.get('phone')}`,
       ...(data.get("instagram") ? { instagram: data.get("instagram") } : {}),
+      delivery: method === 'pickup' ? { method } : { method, region: data.get('region'), commune: data.get('commune'), address: data.get('address') },
       variantId,
       codes: tones.map(tone => tone.codigo),
       ...(variantId === 'custom' ? { requestedSize: String(data.get('size')).trim() } : {})
@@ -120,6 +124,11 @@ export default function QuoteDialog({ dialog, variantId, tones }: {
                   <span>Abono estimado del 50 %</span>
                   <strong>{formatClp.format(Math.ceil(variant.price / 2))} CLP</strong>
                 </div>}
+                <div className="quote-total"><span>{method === 'pickup' ? 'Retiro en el taller' : 'Despacho de prueba'}</span><strong>{formatClp.format(fee)}</strong></div>
+                {variant && <>
+                  <div className="quote-total"><span>Total estimado</span><strong>{formatClp.format(variant.price + fee)}</strong></div>
+                  <div className="quote-total"><span>Saldo final con entrega</span><strong>{formatClp.format(Math.floor(variant.price / 2) + fee)}</strong></div>
+                </>}
               </section>
               <form className="quote-form" onSubmit={send}>
                 <h3>Datos de contacto</h3>
@@ -138,6 +147,19 @@ export default function QuoteDialog({ dialog, variantId, tones }: {
                   </div>
                   <p id="quote-phone-help">Escribe los 8 dígitos que siguen al +56 9.</p>
                 </div>
+                <h3>Entrega</h3>
+                <label>¿Cómo quieres recibir tu lámpara?
+                  <select value={method} onChange={e => setMethod(e.target.value)}>
+                    <option value="pickup">Retiro en el taller · Gratis</option>
+                    <option value="shipping">Envío a domicilio · {formatClp.format(deliveryFee)}</option>
+                  </select>
+                </label>
+                {method === 'shipping' && <>
+                  <p>Tarifa de prueba para todo Chile. El despacho se suma al saldo final.</p>
+                  <label>Región<select name="region" required defaultValue=""><option value="">Selecciona tu región</option>{regions.map(r => <option key={r}>{r}</option>)}</select></label>
+                  <label>Comuna<input name="commune" required maxLength={100} /></label>
+                  <label>Dirección de entrega<input name="address" autoComplete="street-address" placeholder="Calle, número y departamento o casa" required maxLength={250} /></label>
+                </>}
                 <p className="quote-note">{variant ? 'El abono mostrado se calcula sobre la lámpara. Confirmaremos el total con despacho antes de pedirte el pago. La fabricación comienza al recibir el abono.' : 'Revisaremos las medidas y te enviaremos el precio y el abono antes de fabricar.'}</p>
                 {error && <p className="quote-error" role="alert">{error}</p>}
                 <button type="submit" className="btn quote-button" disabled={busy}>

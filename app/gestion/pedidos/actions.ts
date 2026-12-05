@@ -89,7 +89,7 @@ export async function updateWorkshop(form: FormData) {
       if (!z.iso.date().safeParse(date).success) redirect(path + 'datos');
       value = date;
       assignment =
-        "production_stage='making', deposited_on=$3::text::date, deposit_clp=(item_clp+shipping_clp+1)/2, delivery_date=$3::text::date+14, color_deadline=$3::text::date+7";
+        "production_stage='making', deposited_on=$3::text::date, deposit_clp=(item_clp+CASE WHEN deposit_on_item THEN 0 ELSE shipping_clp END+1)/2, delivery_date=$3::text::date+14, color_deadline=$3::text::date+7";
       condition = `status='quote_ready' AND production_stage IS NULL AND $3::text::date <= ${todaySql}`;
       event = 'Abono del 50 % recibido';
       break;

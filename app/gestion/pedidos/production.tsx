@@ -13,6 +13,8 @@ export type Production = {
   due: string | null;
   cutoff: string | null;
   today: string;
+  deposit_on_item: boolean;
+  item_clp: number | null;
   deposit_clp: number | null;
   adjustment_clp: number;
   balance_received: number;
@@ -128,7 +130,7 @@ export function ProductionForm({
   total: number | null;
 }) {
   const stage = o.production_stage;
-  const expected = total === null ? 0 : Math.ceil(total / 2);
+  const expected = total === null ? 0 : Math.ceil((o.deposit_on_item ? o.item_clp! : total) / 2);
   const balance =
     (total ?? 0) + o.adjustment_clp - (o.deposit_clp ?? 0) - o.balance_received;
   const hidden = (operation: string) => (

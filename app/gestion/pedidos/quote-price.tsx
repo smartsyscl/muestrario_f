@@ -7,14 +7,16 @@ import { confirmOrder } from './actions';
 
 export function QuotePrice({
   id,
-  catalogPrice
+  suggestedShipping, depositOnItem, catalogPrice
 }: {
   id: string;
+  suggestedShipping?: number;
+  depositOnItem: boolean;
   catalogPrice?: number;
 }) {
   const hasPrice = Number.isInteger(catalogPrice) && Number(catalogPrice) > 0;
   const [item, setItem] = useState(hasPrice ? String(catalogPrice) : '');
-  const [shipping, setShipping] = useState('');
+  const [shipping, setShipping] = useState(suggestedShipping?.toString() ?? '');
   const [editing, setEditing] = useState(!hasPrice);
   const validPesos = (value: string, min: number) =>
     /^\d{1,9}$/.test(value) &&
@@ -78,7 +80,7 @@ export function QuotePrice({
         <dd>
           {total === null
             ? 'Por confirmar'
-            : formatClp.format(Math.ceil(total / 2))}
+            : formatClp.format(Math.ceil((depositOnItem ? Number(item) : total) / 2))}
         </dd>
       </dl>
       <SaveButton className="btn quote-button">Confirmar total</SaveButton>

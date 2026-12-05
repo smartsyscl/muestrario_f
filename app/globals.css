@@ -749,7 +749,7 @@ body:has(.preview-dialog[open]) {
   font-weight: 700;
 }
 
-.quote-form input, .quote-form textarea {
+.quote-form input, .quote-form textarea, .quote-dialog select {
   width: 100%;
   min-height: 44px;
   padding: 8px 10px;
