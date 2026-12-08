@@ -13,6 +13,7 @@ export async function POST(req: Request) {
   const key = z.uuidv4().safeParse(form.get('key'));
   if (!admin && !key.success) return new Response(null,{status:403});
   const client = await database().connect();
+  let step = 'BD';
   try {
     await client.query('BEGIN');
     const {rows:[order]} = await client.query(`SELECT order_number, (item_clp+1)/2 AS amount FROM public.orders
@@ -22,21 +23,27 @@ export async function POST(req: Request) {
       ON CONFLICT(order_id) DO UPDATE SET order_id=excluded.order_id RETURNING *`,[randomUUID(),id.data,order.amount]);
     let url = checkout.checkout_url;
     if (!url) {
+      step = 'URL';
       const base = new URL(process.env.MP_BASE_URL!).origin;
+      step = 'PREFERENCIA';
       const result = await mpRequest('/checkout/preferences',{
         items:[{id:checkout.id,title:'Abono lámpara FF-'+order.order_number,quantity:1,currency_id:'CLP',unit_price:checkout.amount}],
         external_reference:checkout.id, notification_url:base+'/api/mercadopago/webhook',
         back_urls:{success:base+'/pago',pending:base+'/pago',failure:base+'/pago'}
       });
+      step = 'DESTINO';
       const destination = new URL(result.sandbox_init_point);
-      if (destination.origin !== 'https://sandbox.mercadopago.cl') throw new Error('Destino de prueba inválido');
+      if (!(destination.origin === 'https://sandbox.mercadopago.cl' || (destination.origin === 'https://sandbox.mercadopago.com' && destination.pathname.startsWith('/mlc/')))) throw new Error('Destino de prueba inválido');
       url=destination.href;
+      step = 'BD';
       await client.query('UPDATE public.deposit_checkouts SET checkout_url=$2 WHERE id=$1',[checkout.id,url]);
     }
     await client.query('COMMIT');
     return Response.redirect(url,303);
-  } catch {
+  } catch (error) {
+    if (step === 'BD' && error instanceof Error && 'code' in error && error.code === '42P01') step = 'TABLAS';
+    console.error('No se pudo preparar el abono', {step});
     await client.query('ROLLBACK');
-    return new Response('No pudimos abrir Mercado Pago. Vuelve atrás e intenta nuevamente.',{status:503});
+    return new Response('El pago no se inició. Conserva tu folio y comunica al taller el código MP-' + step + '.',{status:503});
   } finally {client.release();}
 }

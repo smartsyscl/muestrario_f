@@ -18,6 +18,9 @@ export async function mpRequest(path: string, body?: object) {
     headers: { Authorization: 'Bearer ' + process.env.MP_ACCESS_TOKEN, 'Content-Type':'application/json' },
     ...(body ? {body:JSON.stringify(body)} : {})
   });
-  if (!response.ok) throw new Error('Mercado Pago indisponible');
+  if (!response.ok) {
+    console.error('Mercado Pago API', {status: response.status, requestId: response.headers.get('x-request-id')});
+    throw new Error('Mercado Pago indisponible');
+  }
   return response.json();
 }
