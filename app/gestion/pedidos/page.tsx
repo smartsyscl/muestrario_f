@@ -296,7 +296,7 @@ export default async function OrdersPage({
                 </dl>
               )}
               {mpEnabled() && order.deposit_on_item && total !== null && !order.production_stage && (
-                <form action="/api/mercadopago/checkout" method="post">
+                <form action="/gestion/pedidos/abono" method="post">
                   <input type="hidden" name="order" value={order.id} />
                   <button className="btn">Abrir enlace de abono de prueba</button>
                 </form>
