@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { database } from './db';
 import { mpEnabled, mpRequest, orderPayment } from './mercadopago';
 
-export async function reconcilePayment(id: string, expectedCheckout?: string) {
+export async function reconcilePayment(id: string, expectedCheckout?: string, origin: 'webhook' | 'consulta' = 'consulta') {
   const isOrder = id.startsWith('ORDTST');
   const payment = isOrder
     ? orderPayment(await mpRequest('/v1/orders/' + id), id)
@@ -22,16 +22,21 @@ export async function reconcilePayment(id: string, expectedCheckout?: string) {
     }
     await client.query(`INSERT INTO public.mp_payments(payment_id,checkout_id,status,approved_at) VALUES($1,$2,$3,$4)
       ON CONFLICT(payment_id) DO UPDATE SET status=excluded.status,approved_at=coalesce(mp_payments.approved_at,excluded.approved_at) WHERE NOT mp_payments.applied`,[id,checkout.id,payment.status,payment.date_approved]);
+    let applied = false;
     if (payment.status==='approved' && payment.date_approved) {
       const updated=await client.query(`UPDATE public.orders SET production_stage='queued',deposit_clp=$2,
         deposited_on=($3::timestamptz AT TIME ZONE 'America/Santiago')::date,
         delivery_date=($3::timestamptz AT TIME ZONE 'America/Santiago')::date+14,
         color_deadline=($3::timestamptz AT TIME ZONE 'America/Santiago')::date+7,
-        revision=revision+1,history=history||jsonb_build_array(jsonb_build_object('event','Abono recibido por Mercado Pago','at',$3::timestamptz))
-        WHERE id=$1 AND status='quote_ready' AND production_stage IS NULL AND deposit_on_item AND (item_clp+1)/2=$2`,[checkout.order_id,checkout.amount,payment.date_approved]);
-      if(updated.rowCount) await client.query('UPDATE public.mp_payments SET applied=true WHERE payment_id=$1',[id]);
+        revision=revision+1,history=history||jsonb_build_array(jsonb_build_object('event','Abono recibido por Mercado Pago','at',$3::timestamptz,'source',$4::text))
+        WHERE id=$1 AND status='quote_ready' AND production_stage IS NULL AND deposit_on_item AND (item_clp+1)/2=$2`,[checkout.order_id,checkout.amount,payment.date_approved,origin]);
+      applied = updated.rowCount === 1;
+      if (applied) await client.query('UPDATE public.mp_payments SET applied=true WHERE payment_id=$1',[id]);
     }
     await client.query('COMMIT');
+    if (origin === 'webhook' || applied) {
+      console.info('MP resultado de abono', { origin, id, status: payment.status, applied });
+    }
     return 200;
   } catch (error) {
     console.error("MP conciliación SQL", error instanceof Error && "code" in error ? error.code : "unknown");

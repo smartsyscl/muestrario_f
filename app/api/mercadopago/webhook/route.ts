@@ -6,7 +6,7 @@ export async function POST(req: Request) {
   const id = new URL(req.url).searchParams.get('data.id')?.toUpperCase() ?? '';
   if (!validNotification(id,req.headers.get('x-request-id') ?? '',req.headers.get('x-signature') ?? '',process.env.MP_WEBHOOK_SECRET!)) return new Response(null,{status:401});
   try {
-    return new Response(null, { status: await reconcilePayment(id) });
+    return new Response(null, { status: await reconcilePayment(id, undefined, 'webhook') });
   } catch {
     return new Response(null, { status: 503 });
   }
