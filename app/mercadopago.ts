@@ -39,9 +39,20 @@ export function orderPayment(order: any, id: string) {
     return invalid('currency_mismatch');
   const seller = order.user_id ?? order.collector_id;
   if (seller == null) return invalid('user_id_missing');
-  if (String(seller) !== process.env.MP_COLLECTOR_ID?.trim() ||
-      (order.collector_id != null && String(order.collector_id) !== String(seller)))
-    return invalid('MP_COLLECTOR_ID_mismatch');
+  const expected = process.env.MP_COLLECTOR_ID?.trim() ?? '';
+  if (!/^\d+$/.test(expected)) return invalid('MP_COLLECTOR_ID_format');
+  if (order.collector_id != null && String(order.collector_id) !== String(seller))
+    return invalid('order_seller_conflict');
+  if (String(seller) !== expected) {
+    console.warn('MP validación de orden', {
+      field: 'MP_COLLECTOR_ID_mismatch', id,
+      configuredSuffix: expected.slice(-4),
+      orderSuffix: String(seller).slice(-4),
+      environment: process.env.VERCEL_ENV,
+      branch: process.env.VERCEL_GIT_COMMIT_REF
+    });
+    return null;
+  }
   const amount = Number(order.total_amount);
   if (!Number.isSafeInteger(amount) || amount <= 0) return invalid('total_amount');
   const payments = order.transactions?.payments;
