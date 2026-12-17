@@ -226,9 +226,9 @@ export async function syncDeposits(references: string[]) {
 export async function verifyOperation(form: FormData) {
   if (!mpEnabled() || !(await authorizedAdmin())) redirect('/gestion/pedidos');
   const id = z.uuidv4().parse(form.get('id'));
-  const operation = String(form.get('payment') ?? '').trim();
+  const operation = String(form.get('payment') ?? '').trim().toUpperCase();
   let verified = false;
-  if (/^\d{1,24}$/.test(operation)) {
+  if (/^(?:\d{1,24}|ORDTST[A-Z0-9]{1,58})$/.test(operation)) {
     try {
       const result = await database().query('SELECT id FROM public.deposit_checkouts WHERE order_id=$1', [id]);
       const checkout = result.rows[0];

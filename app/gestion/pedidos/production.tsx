@@ -186,8 +186,8 @@ export function ProductionForm({
           <summary>Verificar con el comprobante</summary>
           <form action={verifyOperation} className="quote-form">
             <input type="hidden" name="id" value={o.id} />
-            <label>Número de operación de Mercado Pago
-              <input name="payment" inputMode="numeric" pattern="[0-9]{1,24}" required />
+            <label>Número de operación o ID de orden
+              <input name="payment" autoComplete="off" spellCheck={false} placeholder="Número del comprobante u ORDTST…" pattern="\s*([0-9]{1,24}|[Oo][Rr][Dd][Tt][Ss][Tt][A-Za-z0-9]{1,58})\s*" title="Ingresa solo los dígitos de la operación o el ID que empieza por ORDTST" required />
             </label>
             <SaveButton>Consultar Mercado Pago</SaveButton>
           </form>
