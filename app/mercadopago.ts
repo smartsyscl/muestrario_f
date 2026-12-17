@@ -57,9 +57,18 @@ export function orderPayment(order: any, id: string) {
   if (!Number.isSafeInteger(amount) || amount <= 0) return invalid('total_amount');
   const payments = order.transactions?.payments;
   const payment = Array.isArray(payments) && payments.length === 1 ? payments[0] : undefined;
-  const rejected = ['failed', 'rejected'].includes(order.status) ||
-    (order.status === 'created' && Array.isArray(payments) && payments.length > 0 &&
-      payments.every(item => ['failed', 'rejected'].includes(item.status)));
+  const attempts = Array.isArray(payments) ? payments : [];
+  const declined = ['failed', 'rejected', 'declined'];
+  const allDeclined = attempts.length > 0 && attempts.every(item => declined.includes(item?.status));
+  const rejected = Number(order.total_paid_amount ?? 0) === 0 &&
+    ((declined.includes(order.status) && (!attempts.length || allDeclined)) ||
+      (['created', 'action_required'].includes(order.status) && allDeclined));
+  if (!rejected && order.status !== 'processed') {
+    console.info('MP estado de orden', {
+      status: order.status, detail: order.status_detail,
+      attempts: attempts.map(item => [item?.status, item?.status_detail]).slice(-3)
+    });
+  }
   const credited = payment?.status_detail === 'accredited' &&
     ['processed', 'approved'].includes(payment.status) && Number(payment.paid_amount) === amount;
   const paid = order.total_paid_amount == null ? credited : Number(order.total_paid_amount) === amount;
