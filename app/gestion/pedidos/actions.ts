@@ -1,5 +1,7 @@
 'use server';
 
+import { refreshDeposit } from '../../reconcile-payment';
+import { mpEnabled } from '../../mercadopago';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import catalog from '../../colores.json';
@@ -194,4 +196,22 @@ export async function completeContact(form: FormData) {
       (customer_phone IS NULL AND $3::text IS NOT NULL))`,[id.data,email.data,phone.data]);
   } catch { redirect(path+'&resultado=error'); }
   redirect(path);
+}
+
+
+export async function syncDeposits(references: string[]) {
+  if (!mpEnabled() || !(await authorizedAdmin())) return false;
+  const ids = z.array(z.uuidv4()).min(1).max(3).parse(references);
+  const { rows } = await database().query(
+    `SELECT o.id, o.production_stage, c.checkout_url
+     FROM public.orders o LEFT JOIN public.deposit_checkouts c ON c.order_id=o.id
+     WHERE o.id = ANY($1::uuid[])`, [ids]
+  );
+  const results = await Promise.all(rows.map(async row => {
+    if (row.production_stage) return true;
+    if (!row.checkout_url) return false;
+    const updated = await refreshDeposit(row.id);
+    return Boolean(updated?.production_stage);
+  }));
+  return results.some(Boolean);
 }

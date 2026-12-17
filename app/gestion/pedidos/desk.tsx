@@ -1,3 +1,5 @@
+import { DepositSync } from './deposit-sync';
+import { mpEnabled } from '../../mercadopago';
 import Link from 'next/link';
 import { ManualEntry } from './nuevo/form';
 import Form from 'next/form';
@@ -30,6 +32,12 @@ function rows(where: string, values: unknown[], sort: string) {
       values
     )
     .then((r) => r.rows);
+}
+
+function PendingDeposits({ items }: { items: Row[] }) {
+  if (!mpEnabled()) return null;
+  const ids = items.filter(row => row.state === 'quote_ready').map(row => row.id);
+  return ids.length ? <DepositSync references={ids.join(',')} /> : null;
 }
 
 function Orders({
@@ -180,6 +188,7 @@ export async function Desk({ params }: { params: Params }) {
       });
     return (
       <section>
+        <PendingDeposits items={items.slice(0, 20)} />
         <ManualEntry />
         <Form className="ledger-search quote-form" action={base}>
           <input type="hidden" name="estado" value={state} />
@@ -430,6 +439,7 @@ export async function Desk({ params }: { params: Params }) {
   ]);
   return (
     <div className="work-summary">
+      <PendingDeposits items={recent} />
       <Link
         className="quote-inbox"
         href={base + '?vista=pedidos&estado=quote_requested'}
