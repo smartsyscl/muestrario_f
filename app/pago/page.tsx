@@ -23,7 +23,8 @@ export default async function PaymentReturn({ searchParams }: {
   const result = checkout ? await refreshDeposit(checkout, payment_id ?? collection_id) : null;
   const confirmed = result?.applied && result.deposit_clp > 0;
   const rejected = result?.rejected && !confirmed;
-  const title = confirmed ? 'Abono confirmado' : rejected ? 'Pago rechazado' : 'Pago por verificar';
+  const reviewing = result?.state === 'review';
+  const title = confirmed ? 'Abono confirmado' : rejected ? 'Pago rechazado' : reviewing ? 'Pago en revisión' : 'Pago por verificar';
   return <main className="container management">
     <section className="management-card" style={{maxWidth: 560, margin: '8vh auto', padding: 'clamp(20px,5vw,40px)'}}>
       {result && <strong>Pedido FF-{result.order_number}</strong>}
@@ -36,7 +37,9 @@ export default async function PaymentReturn({ searchParams }: {
         </form>}
       </>}
       {!confirmed && !rejected && <>
-        <p>Guardamos tu pedido. Si ya pagaste, conserva el comprobante y evita pagar otra vez mientras recibimos la confirmación.</p>
+        <p>{reviewing
+          ? 'Tu abono está en revisión. Guardamos el pedido y actualizaremos su estado cuando Mercado Pago confirme el resultado. Evita pagar otra vez.'
+          : 'Guardamos tu pedido. Si ya pagaste, conserva el comprobante y evita pagar otra vez mientras recibimos la confirmación.'}</p>
         {checkout && <Retry />}
       </>}
       <Link style={{display: "inline-block", marginTop: 12, color: "#472c31"}} href="/">Volver al muestrario</Link>

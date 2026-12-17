@@ -1,3 +1,4 @@
+import { paymentStageSql } from '../../payment-stage';
 import { DepositSync } from './deposit-sync';
 import { mpEnabled } from '../../mercadopago';
 import Link from 'next/link';
@@ -23,7 +24,7 @@ type Row = {
 };
 const fields = `id, 'FF-'||order_number AS ref, customer_name, instagram,
  coalesce((lamp_variant->>'modelName')||' '||(lamp_variant->>'name'),requested_size,'Lámpara a medida') AS model,
- coalesce(production_stage,status) AS state, delivery_date::text AS due,color_deadline::text AS cutoff, item_clp + shipping_clp + adjustment_clp AS total, tones`;
+ ${paymentStageSql} AS state, delivery_date::text AS due,color_deadline::text AS cutoff, item_clp + shipping_clp + adjustment_clp AS total, tones`;
 const base = '/gestion/pedidos';
 function rows(where: string, values: unknown[], sort: string) {
   return database()
@@ -36,7 +37,7 @@ function rows(where: string, values: unknown[], sort: string) {
 
 function PendingDeposits({ items }: { items: Row[] }) {
   if (!mpEnabled()) return null;
-  const ids = items.filter(row => row.state === 'quote_ready').map(row => row.id);
+  const ids = items.filter(row => ['quote_ready', 'review', 'rejected'].includes(row.state)).map(row => row.id + ':' + row.state);
   return ids.length ? <DepositSync references={ids.join(',')} /> : null;
 }
 
@@ -173,7 +174,7 @@ export async function Desk({ params }: { params: Params }) {
       ? params.estado
       : '';
     const items = await rows(
-      `(strpos(lower(customer_name),lower($1))>0 OR strpos(lower(instagram),lower($1))>0 OR lower('FF-'||order_number)=lower($1) OR id::text=$1) AND ($2='' OR coalesce(production_stage,status)=$2)`,
+      `(strpos(lower(customer_name),lower($1))>0 OR strpos(lower(instagram),lower($1))>0 OR lower('FF-'||order_number)=lower($1) OR id::text=$1) AND ($2='' OR ${paymentStageSql}=$2)`,
       [search, state],
       'created_at DESC,id LIMIT 21 OFFSET ' + (page - 1) * 20
     );

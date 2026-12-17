@@ -1348,3 +1348,18 @@ body:has(.work-desk) {
 @media (max-width: 640px) {
   .deposit-state form, .deposit-state .btn { width: 100%; }
 }
+.stage-label[data-stage="review"], .deposit-state[data-state="review"] {
+  color: #774412;
+  background: #fff2d9;
+  border-color: #e9c894;
+}
+.stage-label[data-stage="rejected"], .deposit-state[data-state="rejected"] {
+  color: #932f42;
+  background: #fff0f2;
+  border-color: #e6bac3;
+}
+.stage-label[data-stage="quote_ready"], .deposit-state[data-state="quote_ready"] {
+  color: #53494a;
+  background: #f4f0ee;
+  border-color: #ddd5d0;
+}

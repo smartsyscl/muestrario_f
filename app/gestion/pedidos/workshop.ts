@@ -26,7 +26,9 @@ export function monday(value: string) {
 
 export const labels: Record<string, string> = {
   quote_requested: 'Por cotizar',
-  quote_ready: 'Pendiente de abono',
+  quote_ready: 'Pendiente de pago',
+  review: 'Pago en revisión',
+  rejected: 'Pago rechazado',
   queued: 'Por iniciar',
   making: 'En fabricación',
   ready: 'Listo para entregar',

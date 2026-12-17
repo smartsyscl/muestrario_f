@@ -40,3 +40,19 @@ test('Orders firma en minúsculas y solo acredita el total del vendedor de prueb
     assert.notEqual(orderPayment({...order, ...change}, id)?.status, 'approved');
   }
 });
+
+test('un intento en revisión prevalece sobre un rechazo anterior', async () => {
+  process.env.MP_COLLECTOR_ID = '123';
+  const { orderPayment } = await import('../app/mercadopago.ts');
+  const order = {
+    id: 'ORDTSTABC', user_id: process.env.MP_COLLECTOR_ID, currency: 'CLP',
+    total_amount: '33495', status: 'action_required', status_detail: 'waiting_retry',
+    transactions: { payments: [{ status: 'failed', status_detail: 'rejected_by_issuer' }] }
+  };
+  assert.equal(orderPayment(order, order.id).status, 'order_rejected');
+  order.transactions.payments.push({ status: 'pending' });
+  assert.equal(orderPayment(order, order.id).status, 'order_pending');
+  order.transactions.payments = [];
+  order.status = 'created';
+  assert.equal(orderPayment(order, order.id).status, 'order_created');
+});

@@ -1,3 +1,4 @@
+import { paymentStageSql } from './payment-stage';
 import { z } from 'zod';
 import { database } from './db';
 import { mpEnabled, mpRequest } from './mercadopago';
@@ -20,6 +21,15 @@ export async function openCheckout(req: Request, admin: boolean) {
     const {rows:[checkout]} = await client.query(`INSERT INTO public.deposit_checkouts(id,order_id,amount) VALUES($1,$2,$3)
       ON CONFLICT(order_id) DO UPDATE SET order_id=excluded.order_id RETURNING *`,[id.data,id.data,order.amount]);
     let url = checkout.checkout_url;
+    if (url) {
+      const { rows: [current] } = await client.query(
+        `SELECT ${paymentStageSql} AS state FROM public.orders WHERE id=$1`, [id.data]
+      );
+      if (current.state === 'review') {
+        await client.query('ROLLBACK');
+        return Response.redirect(new URL('/pago?checkout=' + checkout.id, process.env.MP_BASE_URL!), 303);
+      }
+    }
     if (!url) {
       step = 'URL';
       const base = new URL(process.env.MP_BASE_URL!).origin;

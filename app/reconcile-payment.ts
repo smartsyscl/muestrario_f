@@ -1,3 +1,4 @@
+import { paymentStageSql } from './payment-stage';
 import { z } from 'zod';
 import { database } from './db';
 import { mpEnabled, mpRequest, orderPayment } from './mercadopago';
@@ -48,13 +49,13 @@ export async function refreshDeposit(reference: string, operation?: string) {
   if (!mpEnabled() || !z.uuidv4().safeParse(reference).success) return null;
   const read = async () => {
     const { rows } = await database().query(`
-      SELECT c.id, c.checkout_url, c.amount,
+      SELECT ${paymentStageSql} AS state, c.id, c.checkout_url, c.amount,
         (SELECT status FROM public.mp_payments WHERE payment_id=substring(c.checkout_url from 'order_id=(ORDTST[A-Z0-9]+)') AND checkout_id=c.id) AS order_status,
         EXISTS (SELECT 1 FROM public.mp_payments WHERE checkout_id=c.id AND status='rejected') AS rejected_payment,
         EXISTS (SELECT 1 FROM public.mp_payments WHERE checkout_id=c.id AND payment_id ~ '^[0-9]+$' AND status NOT IN ('rejected','cancelled')) AS blocked,
-         o.order_number, o.deposit_clp, o.production_stage,
+         orders.order_number, orders.deposit_clp, orders.production_stage,
         EXISTS (SELECT 1 FROM public.mp_payments p WHERE p.checkout_id=c.id AND p.applied) AS applied
-      FROM public.deposit_checkouts c JOIN public.orders o ON o.id=c.order_id
+      FROM public.deposit_checkouts c JOIN public.orders ON orders.id=c.order_id
       WHERE c.id=$1 OR c.order_id=$1`, [reference]);
     return rows[0];
   };
@@ -95,13 +96,13 @@ export async function refreshDeposit(reference: string, operation?: string) {
       !['rejected', 'cancelled'].includes(item.status));
     const rejected = current.order_status === 'order_rejected' ||
       (current.rejected_payment && ['order_created', 'order_action_required'].includes(current.order_status));
-    const canRetry = verified && rejected && !current.blocked && !active &&
+    const canRetry = current.state === 'rejected' && verified && rejected && !current.blocked && !active &&
       (current.order_status === 'order_rejected' || checkedPayment);
     console.info('MP estado de retorno', {
       folio: current.order_number, order: current.order_status, verified,
       payment: candidate?.status, blocked: current.blocked, rejected, canRetry
     });
-    return { ...current, rejected: rejected && !current.blocked && !active, canRetry };
+    return { ...current, rejected: current.state === 'rejected' && rejected && !current.blocked && !active, canRetry };
   } catch {
     console.warn('MP verificación de abono pendiente');
     return null;

@@ -60,6 +60,8 @@ export function orderPayment(order: any, id: string) {
   const attempts = Array.isArray(payments) ? payments : [];
   const declined = ['failed', 'rejected', 'declined'];
   const allDeclined = attempts.length > 0 && attempts.every(item => declined.includes(item?.status));
+  const reviewing = attempts.some(item =>
+    ['pending','in_process','processing','in_review','authorized'].includes(item?.status));
   const rejected = Number(order.total_paid_amount ?? 0) === 0 &&
     ((declined.includes(order.status) && (!attempts.length || allDeclined)) ||
       (['created', 'action_required'].includes(order.status) && allDeclined));
@@ -79,7 +81,7 @@ export function orderPayment(order: any, id: string) {
   return {
     id, live_mode: false, collector_id: seller, currency_id: currency,
     external_reference: order.external_reference, transaction_amount: amount,
-    status: approved ? 'approved' : rejected ? 'order_rejected' : 'order_' + order.status,
+    status: approved ? 'approved' : rejected ? 'order_rejected' : reviewing ? 'order_pending' : 'order_' + order.status,
     date_approved: approved ? approvedAt : null
   };
 }

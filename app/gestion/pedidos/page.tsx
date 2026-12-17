@@ -1,3 +1,4 @@
+import { paymentStageSql } from '../../payment-stage';
 import { DepositSync } from './deposit-sync';
 import { refreshDeposit } from '../../reconcile-payment';
 import type { Metadata } from 'next';
@@ -110,9 +111,9 @@ export default async function OrdersPage({
       : '';
   if (id.success) {
     try {
-      const payment = await refreshDeposit(id.data);
+      await refreshDeposit(id.data);
       const result = await database().query<Order>(
-        `SELECT id, customer_name, customer_email, customer_phone,
+        `SELECT ${paymentStageSql} AS state, id, customer_name, customer_email, customer_phone,
                 to_jsonb(orders)->>'production_started_on' AS started, deposited_on::text AS paid,
                 EXISTS (SELECT 1 FROM public.deposit_checkouts c WHERE c.order_id=orders.id AND c.checkout_url IS NOT NULL) AS online,
                 delivery, deposit_on_item, lamp_variant, requested_size, tones, status, item_clp, shipping_clp, order_number, instagram, revision, history, production_stage, deposit_clp, adjustment_clp, balance_received, delivery_date::text AS due, color_deadline::text AS cutoff, ${todaySql}::text AS today
@@ -120,7 +121,6 @@ export default async function OrdersPage({
         [id.data]
       );
       order = result.rows[0];
-      if (order) order.rejected = payment?.rejected === true;
       if (!order)
         lookupMessage = 'No encontramos una cotización con ese número.';
     } catch {
@@ -212,8 +212,8 @@ export default async function OrdersPage({
                 <p>{order.customer_name}</p>
               </div>
               <StageTrail
-                key={order.production_stage ?? order.status}
-                stage={order.production_stage ?? order.status}
+                key={order.state}
+                stage={order.state}
               />
               <a
                 className="dossier-jump"
@@ -278,7 +278,7 @@ export default async function OrdersPage({
                   ? 'Confirmar importe'
                   : order.production_stage
                     ? 'Importe del pedido'
-                    : order.rejected ? 'Pago rechazado' : order.online ? 'Pago en verificación' : 'Listo para cobrar'}
+                    : order.online ? 'Resumen del pago' : 'Listo para cobrar'}
               </h2>
               {message && <p role="status">{message}</p>}
               {total === null ? (
@@ -309,7 +309,7 @@ export default async function OrdersPage({
                 </form>
               )}
             </section>
-            {order.online && !order.production_stage && <DepositSync references={order.id} />}
+            {order.online && !order.production_stage && <DepositSync references={order.id + ':' + order.state} />}
             <ProductionForm order={order} total={total} />
           </div>
         )}
