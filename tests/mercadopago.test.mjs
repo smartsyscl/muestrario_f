@@ -12,3 +12,19 @@ test('verifica la firma y la relación entre el pago y la notificación', () => 
   assert.equal(validNotification('123','other',header,secret),false);
   assert.equal(validNotification('123','event','',secret),false);
 });
+
+test('Orders firma en minúsculas y solo acredita el total del vendedor de prueba', async () => {
+  const { orderPayment } = await import('../app/mercadopago.ts');
+  const id = 'ORDTST123ABC';
+  const hash = createHmac('sha256', 'secret').update('id:ordtst123abc;request-id:req;ts:123;').digest('hex');
+  assert.ok(validNotification(id, 'req', 'ts=123,v1=' + hash, 'secret'));
+  const order = {
+    id, user_id: '123', currency: 'CLP', total_amount: '17495', total_paid_amount: '17495',
+    status: 'processed', status_detail: 'accredited', last_updated_date: '2026-12-10T10:00:00Z'
+  };
+  process.env.MP_COLLECTOR_ID = '123';
+  assert.equal(orderPayment(order, id).status, 'approved');
+  for (const change of [{user_id:'456'}, {currency:'USD'}, {live_mode:true}, {status:'pending'}, {total_paid_amount:'1'}]) {
+    assert.notEqual(orderPayment({...order, ...change}, id)?.status, 'approved');
+  }
+});

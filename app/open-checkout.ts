@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { database } from './db';
 import { mpEnabled, mpRequest } from './mercadopago';
@@ -15,24 +14,30 @@ export async function openCheckout(req: Request, admin: boolean) {
   let step = 'BD';
   try {
     await client.query('BEGIN');
-    const {rows:[order]} = await client.query(`SELECT order_number, (item_clp+1)/2 AS amount FROM public.orders
+    const {rows:[order]} = await client.query(`SELECT order_number, customer_email, (item_clp+1)/2 AS amount FROM public.orders
       WHERE id=$1 AND ($2 OR idempotency_key=$3) AND deposit_on_item AND status='quote_ready' AND production_stage IS NULL FOR UPDATE`,[id.data,admin,key.data ?? null]);
     if (!order) { await client.query('ROLLBACK'); return new Response('Este pedido no tiene un abono disponible.',{status:409}); }
     const {rows:[checkout]} = await client.query(`INSERT INTO public.deposit_checkouts(id,order_id,amount) VALUES($1,$2,$3)
-      ON CONFLICT(order_id) DO UPDATE SET order_id=excluded.order_id RETURNING *`,[randomUUID(),id.data,order.amount]);
+      ON CONFLICT(order_id) DO UPDATE SET order_id=excluded.order_id RETURNING *`,[id.data,id.data,order.amount]);
     let url = checkout.checkout_url;
     if (!url) {
       step = 'URL';
       const base = new URL(process.env.MP_BASE_URL!).origin;
-      step = 'PREFERENCIA';
-      const result = await mpRequest('/checkout/preferences',{
-        items:[{id:checkout.id,title:'Abono lámpara FF-'+order.order_number,quantity:1,currency_id:'CLP',unit_price:checkout.amount}],
-        external_reference:checkout.id, notification_url:base+'/api/mercadopago/webhook',
-        back_urls:{success:base+'/pago',pending:base+'/pago',failure:base+'/pago'}
-      });
+      step = 'ORDEN';
+      const amount = String(checkout.amount);
+      const returnUrl = base + '/pago';
+      const result = await mpRequest('/v1/orders', {
+        type: 'online', processing_mode: 'manual', capture_mode: 'automatic',
+        total_amount: amount, external_reference: checkout.id,
+        ...(order.customer_email ? { payer: { email: order.customer_email } } : {}),
+        items: [{ title: 'Abono lámpara FF-' + order.order_number, quantity: 1, unit_price: amount }],
+        config: { online: { success_url: returnUrl, pending_url: returnUrl, failure_url: returnUrl } }
+      }, checkout.id);
       step = 'DESTINO';
-      const destination = new URL(result.sandbox_init_point);
-      if (!(destination.origin === 'https://sandbox.mercadopago.cl' || (destination.origin === 'https://sandbox.mercadopago.com' && destination.pathname.startsWith('/mlc/')))) throw new Error('Destino de prueba inválido');
+      const destination = new URL(result.checkout_url);
+      if (!/^ORDTST[A-Z0-9]+$/.test(result.id) || result.live_mode === true ||
+          !/^https:\/\/(www|sandbox)\.mercadopago\.(cl|com)$/.test(destination.origin) ||
+          destination.searchParams.get('order_id') !== result.id) throw new Error('Destino de prueba inválido');
       url=destination.href;
       step = 'BD';
       await client.query('UPDATE public.deposit_checkouts SET checkout_url=$2 WHERE id=$1',[checkout.id,url]);

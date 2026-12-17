@@ -7,15 +7,15 @@ export function mpEnabled() {
 
 export function validNotification(id: string, requestId: string, signature: string, secret: string) {
   const parts = Object.fromEntries(signature.split(',').map(part => part.trim().split('=')));
-  if (!/^\d+$/.test(id) || !requestId || !/^\d+$/.test(parts.ts ?? '') || !/^[0-9a-f]{64}$/.test(parts.v1 ?? '')) return false;
-  const digest = createHmac('sha256', secret).update(`id:${id};request-id:${requestId};ts:${parts.ts};`).digest();
+  if (!/^(?:\d+|ORDTST[A-Z0-9]+)$/i.test(id) || !requestId || !/^\d+$/.test(parts.ts ?? '') || !/^[0-9a-f]{64}$/.test(parts.v1 ?? '')) return false;
+  const digest = createHmac('sha256', secret).update(`id:${id.toLowerCase()};request-id:${requestId};ts:${parts.ts};`).digest();
   return timingSafeEqual(digest, Buffer.from(parts.v1,'hex'));
 }
 
-export async function mpRequest(path: string, body?: object) {
+export async function mpRequest(path: string, body?: object, key?: string) {
   const response = await fetch('https://api.mercadopago.com' + path, {
     method: body ? 'POST' : 'GET', cache: 'no-store', signal: AbortSignal.timeout(8000),
-    headers: { Authorization: 'Bearer ' + process.env.MP_ACCESS_TOKEN, 'Content-Type':'application/json' },
+    headers: { ...(key ? {'X-Idempotency-Key':key} : {}), Authorization: 'Bearer ' + process.env.MP_ACCESS_TOKEN, 'Content-Type':'application/json' },
     ...(body ? {body:JSON.stringify(body)} : {})
   });
   if (!response.ok) {
@@ -23,4 +23,21 @@ export async function mpRequest(path: string, body?: object) {
     throw new Error('Mercado Pago indisponible');
   }
   return response.json();
+}
+
+
+export function orderPayment(order: any, id: string) {
+  if (!/^ORDTST[A-Z0-9]+$/.test(id) || order.id !== id || order.live_mode === true ||
+      order.currency !== 'CLP' || String(order.user_id) !== process.env.MP_COLLECTOR_ID) return null;
+  const amount = Number(order.total_amount);
+  if (!Number.isSafeInteger(amount) || amount <= 0) return null;
+  const approved = order.status === 'processed' && order.status_detail === 'accredited' &&
+    Number(order.total_paid_amount) === amount;
+  if (approved && !Number.isFinite(Date.parse(order.last_updated_date))) return null;
+  return {
+    id, live_mode: false, collector_id: order.user_id, currency_id: order.currency,
+    external_reference: order.external_reference, transaction_amount: amount,
+    status: approved ? 'approved' : 'order_' + order.status,
+    date_approved: approved ? order.last_updated_date : null
+  };
 }
