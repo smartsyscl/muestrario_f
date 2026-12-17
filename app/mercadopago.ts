@@ -57,6 +57,9 @@ export function orderPayment(order: any, id: string) {
   if (!Number.isSafeInteger(amount) || amount <= 0) return invalid('total_amount');
   const payments = order.transactions?.payments;
   const payment = Array.isArray(payments) && payments.length === 1 ? payments[0] : undefined;
+  const rejected = ['failed', 'rejected'].includes(order.status) ||
+    (order.status === 'created' && Array.isArray(payments) && payments.length > 0 &&
+      payments.every(item => ['failed', 'rejected'].includes(item.status)));
   const credited = payment?.status_detail === 'accredited' &&
     ['processed', 'approved'].includes(payment.status) && Number(payment.paid_amount) === amount;
   const paid = order.total_paid_amount == null ? credited : Number(order.total_paid_amount) === amount;
@@ -67,7 +70,7 @@ export function orderPayment(order: any, id: string) {
   return {
     id, live_mode: false, collector_id: seller, currency_id: currency,
     external_reference: order.external_reference, transaction_amount: amount,
-    status: approved ? 'approved' : 'order_' + order.status,
+    status: approved ? 'approved' : rejected ? 'order_rejected' : 'order_' + order.status,
     date_approved: approved ? approvedAt : null
   };
 }

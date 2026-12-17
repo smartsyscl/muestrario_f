@@ -8,6 +8,7 @@ export type Production = {
   id: string;
   revision: number;
   online: boolean;
+  rejected?: boolean;
   started: string | null;
   paid: string | null;
   order_number: string;
@@ -177,8 +178,8 @@ export function ProductionForm({
         <>
         <div className="deposit-state" role="status">
           <div><small>Mercado Pago · Abono del 50 %</small>
-            <h3>Esperando acreditación</h3>
-            <p>El estado se actualiza automáticamente. Si el cliente ya pagó, evita solicitar otro pago.</p>
+            <h3>{o.rejected ? 'Pago rechazado' : 'Esperando acreditación'}</h3>
+            <p>{o.rejected ? 'El cliente puede elegir otro medio de pago desde su pedido.' : 'El estado se actualiza automáticamente. Si el cliente ya pagó, evita solicitar otro pago.'}</p>
           </div>
           <strong>{formatClp.format(expected)}</strong>
         </div>

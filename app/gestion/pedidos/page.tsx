@@ -110,7 +110,7 @@ export default async function OrdersPage({
       : '';
   if (id.success) {
     try {
-      await refreshDeposit(id.data);
+      const payment = await refreshDeposit(id.data);
       const result = await database().query<Order>(
         `SELECT id, customer_name, customer_email, customer_phone,
                 to_jsonb(orders)->>'production_started_on' AS started, deposited_on::text AS paid,
@@ -120,6 +120,7 @@ export default async function OrdersPage({
         [id.data]
       );
       order = result.rows[0];
+      if (order) order.rejected = payment?.rejected === true;
       if (!order)
         lookupMessage = 'No encontramos una cotización con ese número.';
     } catch {
@@ -277,7 +278,7 @@ export default async function OrdersPage({
                   ? 'Confirmar importe'
                   : order.production_stage
                     ? 'Importe del pedido'
-                    : order.online ? 'Pago en verificación' : 'Listo para cobrar'}
+                    : order.rejected ? 'Pago rechazado' : order.online ? 'Pago en verificación' : 'Listo para cobrar'}
               </h2>
               {message && <p role="status">{message}</p>}
               {total === null ? (

@@ -48,7 +48,11 @@ export async function refreshDeposit(reference: string) {
   if (!mpEnabled() || !z.uuidv4().safeParse(reference).success) return null;
   const read = async () => {
     const { rows } = await database().query(`
-      SELECT c.id, c.checkout_url, o.order_number, o.deposit_clp, o.production_stage,
+      SELECT c.id, c.checkout_url, c.amount,
+        (SELECT status FROM public.mp_payments WHERE payment_id=substring(c.checkout_url from 'order_id=(ORDTST[A-Z0-9]+)') AND checkout_id=c.id) AS order_status,
+        EXISTS (SELECT 1 FROM public.mp_payments WHERE checkout_id=c.id AND status='rejected') AS rejected_payment,
+        EXISTS (SELECT 1 FROM public.mp_payments WHERE checkout_id=c.id AND status IN ('approved','pending','in_process','authorized')) AS blocked,
+         o.order_number, o.deposit_clp, o.production_stage,
         EXISTS (SELECT 1 FROM public.mp_payments p WHERE p.checkout_id=c.id AND p.applied) AS applied
       FROM public.deposit_checkouts c JOIN public.orders o ON o.id=c.order_id
       WHERE c.id=$1 OR c.order_id=$1`, [reference]);
@@ -59,8 +63,10 @@ export async function refreshDeposit(reference: string) {
     if (!checkout?.checkout_url || checkout.production_stage) return checkout;
     const id = new URL(checkout.checkout_url).searchParams.get('order_id');
     if (!id || !/^ORDTST[A-Z0-9]+$/.test(id)) return checkout;
+    let verified = false;
     try {
-      const status = await reconcilePayment(id);
+      const status = await reconcilePayment(id, checkout.id);
+      verified = status === 200;
       if (status !== 200) console.warn('MP verificación de orden', { status });
     } catch {
       console.warn('MP orden indisponible');
@@ -69,14 +75,24 @@ export async function refreshDeposit(reference: string) {
     if (updated?.production_stage) return updated;
 
     // Checkout Pro también puede exponer la acreditación como pago individual.
-    const search = await mpRequest('/v1/payments/search?external_reference=' + checkout.id);
-    const payment = search.results?.find((item: {status: string; external_reference: string}) =>
-      item.status === 'approved' && item.external_reference === checkout.id);
+    const search = await mpRequest('/v1/payments/search?sort=date_created&criteria=desc&external_reference=' + checkout.id)
+      .catch(() => null);
+    const matches = search?.results?.filter((item: { external_reference: string }) =>
+      item.external_reference === checkout.id);
+    const payment = matches?.find((item: {status: string}) => item.status === 'approved') ?? matches?.[0];
     if (payment && /^\d+$/.test(String(payment.id))) {
-      await reconcilePayment(String(payment.id), checkout.id);
-      return await read();
+      const status = await reconcilePayment(String(payment.id), checkout.id);
+      if (status !== 200) return updated;
+      const current = await read();
+      if (current?.production_stage || current?.blocked) return current;
+      if (verified && payment.status === 'rejected' && current.order_status === 'order_created' &&
+          current.rejected_payment) {
+        return { ...current, rejected: true };
+      }
     }
-    return updated;
+    const current = await read();
+    return { ...current, rejected: verified && !current.blocked && !current.production_stage &&
+      current.order_status === 'order_rejected' };
   } catch {
     console.warn('MP verificación de abono pendiente');
     return null;
