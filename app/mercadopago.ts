@@ -27,10 +27,23 @@ export async function mpRequest(path: string, body?: object, key?: string) {
 
 
 export function orderPayment(order: any, id: string) {
-  if (!/^ORDTST[A-Z0-9]+$/.test(id) || order.id !== id || order.live_mode === true ||
-      order.currency !== 'CLP' || String(order.user_id) !== process.env.MP_COLLECTOR_ID) return null;
+  function invalid(field: string) {
+    console.warn('MP validación de orden', { field, id });
+    return null;
+  }
+  if (!/^ORDTST[A-Z0-9]+$/.test(id) || order?.id !== id) return invalid('id');
+  if (order.live_mode != null && order.live_mode !== false) return invalid('live_mode');
+  const currency = order.currency ?? order.currency_id;
+  if (!currency) return invalid('currency_missing');
+  if (currency !== 'CLP' || (order.currency_id != null && order.currency_id !== currency))
+    return invalid('currency_mismatch');
+  const seller = order.user_id ?? order.collector_id;
+  if (seller == null) return invalid('user_id_missing');
+  if (String(seller) !== process.env.MP_COLLECTOR_ID?.trim() ||
+      (order.collector_id != null && String(order.collector_id) !== String(seller)))
+    return invalid('MP_COLLECTOR_ID_mismatch');
   const amount = Number(order.total_amount);
-  if (!Number.isSafeInteger(amount) || amount <= 0) return null;
+  if (!Number.isSafeInteger(amount) || amount <= 0) return invalid('total_amount');
   const payments = order.transactions?.payments;
   const payment = Array.isArray(payments) && payments.length === 1 ? payments[0] : undefined;
   const credited = payment?.status_detail === 'accredited' &&
@@ -38,11 +51,12 @@ export function orderPayment(order: any, id: string) {
   const paid = order.total_paid_amount == null ? credited : Number(order.total_paid_amount) === amount;
   const approved = order.status === 'processed' && paid &&
     (order.status_detail === 'accredited' || (order.status_detail == null && credited));
-  if (approved && !Number.isFinite(Date.parse(order.last_updated_date))) return null;
+  const approvedAt = payment?.date_approved ?? order.date_approved ?? order.last_updated_date ?? order.date_last_updated;
+  if (approved && !Number.isFinite(Date.parse(approvedAt))) return invalid('approval_date');
   return {
-    id, live_mode: false, collector_id: order.user_id, currency_id: order.currency,
+    id, live_mode: false, collector_id: seller, currency_id: currency,
     external_reference: order.external_reference, transaction_amount: amount,
     status: approved ? 'approved' : 'order_' + order.status,
-    date_approved: approved ? order.last_updated_date : null
+    date_approved: approved ? approvedAt : null
   };
 }

@@ -7,12 +7,9 @@ export async function reconcilePayment(id: string, expectedCheckout?: string) {
   const payment = isOrder
     ? orderPayment(await mpRequest('/v1/orders/' + id), id)
     : await mpRequest('/v1/payments/' + id);
-  if (!payment) {
-    console.warn('MP: orden incompatible con vendedor, moneda o entorno', { id });
-    return 422;
-  }
+  if (!payment) return 422;
   if (expectedCheckout && payment.external_reference !== expectedCheckout) return 422;
-  if (String(payment.id)!==id || payment.live_mode!==false || String(payment.collector_id)!==process.env.MP_COLLECTOR_ID ||
+  if (String(payment.id)!==id || payment.live_mode!==false || String(payment.collector_id)!==process.env.MP_COLLECTOR_ID?.trim() ||
       payment.currency_id!=='CLP' || !z.uuidv4().safeParse(payment.external_reference).success) return 422;
   console.info('MP verificación', { source: isOrder ? 'orders' : 'payments', status: payment.status });
   const client = await database().connect();
