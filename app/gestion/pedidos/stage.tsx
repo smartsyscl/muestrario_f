@@ -3,6 +3,7 @@ import { labels } from './workshop';
 const paths: Record<string, string> = {
   quote_requested: 'M5 3h11l3 3v15H5z M8 10h8 M8 14h5',
   quote_ready: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2',
+  queued: 'M4 4h16v16H4z M7 12l3 3 7-7',
   making: 'M8 4h8l4 10H4z M12 14v5 M7 20h10',
   ready: 'M3 8l9-5 9 5v10l-9 4-9-4z M3 8l9 4 9-4 M12 12v10',
   delivered: 'M4 12l5 5L20 6'

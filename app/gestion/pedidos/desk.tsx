@@ -244,7 +244,7 @@ export async function Desk({ params }: { params: Params }) {
     const after = offsetDate(first, 32).slice(0, 7) + '-01';
     const nextMonth = base + '?vista=agenda&mes=1&semana=';
     const planned = await rows(
-      "production_stage IN ('making','ready') AND delivery_date >= $1 AND delivery_date < $2",
+      "production_stage IN ('queued','making','ready') AND delivery_date >= $1 AND delivery_date < $2",
       [first, after],
       'delivery_date,order_number'
     );
@@ -299,7 +299,7 @@ export async function Desk({ params }: { params: Params }) {
     );
   }
   const weeklyDeliveries = rows(
-    "production_stage IN ('making','ready') AND delivery_date BETWEEN $1 AND $2",
+    "production_stage IN ('queued','making','ready') AND delivery_date BETWEEN $1 AND $2",
     [start, end],
     'delivery_date,order_number'
   );
@@ -311,7 +311,7 @@ export async function Desk({ params }: { params: Params }) {
     const [deliveries, making] = await Promise.all([
       weeklyDeliveries,
       rows(
-        "production_stage='making' AND deposited_on <= $2 AND delivery_date >= $1",
+        "production_stage='making' AND coalesce((to_jsonb(orders)->>'production_started_on')::date,deposited_on) <= $2 AND delivery_date >= $1",
         [start, end],
         'delivery_date,order_number'
       )
@@ -420,7 +420,7 @@ export async function Desk({ params }: { params: Params }) {
       "SELECT count(*) AS n FROM public.orders WHERE status='quote_requested'"
     ),
     rows(
-      `production_stage IN ('making','ready') AND (delivery_date < $1::date OR (production_stage='making' AND delivery_date <= $1::date+1) OR color_deadline BETWEEN $1::date AND $1::date+1)`,
+      `production_stage IN ('queued','making','ready') AND (production_stage='queued' OR delivery_date < $1::date OR (production_stage='making' AND delivery_date <= $1::date+1) OR color_deadline BETWEEN $1::date AND $1::date+1)`,
       [today],
       'delivery_date,order_number'
     ),
@@ -430,7 +430,7 @@ export async function Desk({ params }: { params: Params }) {
         : {
             inWeek: false,
             items: await rows(
-              "production_stage IN ('making','ready') AND delivery_date>$1",
+              "production_stage IN ('queued','making','ready') AND delivery_date>$1",
               [end],
               'delivery_date,order_number LIMIT 1'
             )
@@ -467,6 +467,8 @@ export async function Desk({ params }: { params: Params }) {
           notice={(r) =>
             r.due! < today
               ? 'Entrega vencida · ' + displayDate(r.due!)
+              : r.state === 'queued'
+                ? 'Abono recibido · Iniciar fabricación'
               : r.state === 'making' && r.due! <= offsetDate(today, 1)
                 ? 'Entrega próxima en fabricación · ' + displayDate(r.due!)
                 : 'Cierra el cambio de colores · ' + displayDate(r.cutoff!)

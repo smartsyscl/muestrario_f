@@ -789,7 +789,7 @@ body:has(.work-desk) {
 }
 .stage-trail {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   list-style: none;
   gap: 0.35rem;
 }
@@ -1325,3 +1325,26 @@ body:has(.work-desk) {
   font-size: 1.2rem;
 }
 .tone-slots .tone-remove:hover { background: #f4ddea; }
+
+.deposit-state {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border: 1px solid #e4d4c6;
+  border-radius: 16px;
+  background: #faf4ed;
+}
+.deposit-state.paid, .stage-label[data-stage="queued"] {
+  color: #235343;
+  background: #eef6ef;
+  border-color: #cddfd4;
+}
+.deposit-state h3 { margin: .3rem 0; font-size: 1.25rem; }
+.deposit-state p { margin: 0; max-width: 56ch; font-size: .94rem; }
+.deposit-state .btn { background: #472c31; color: white; min-height: 46px; }
+@media (max-width: 640px) {
+  .deposit-state form, .deposit-state .btn { width: 100%; }
+}

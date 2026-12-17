@@ -1,4 +1,4 @@
-import { updateWorkshop } from './actions';
+import { updateWorkshop, verifyOperation } from './actions';
 import { displayDate, labels } from './workshop';
 import { SaveButton } from './save-button';
 import { formatClp } from '../../lamparas';
@@ -7,6 +7,9 @@ import { ToneEditor } from './tone-editor';
 export type Production = {
   id: string;
   revision: number;
+  online: boolean;
+  started: string | null;
+  paid: string | null;
   order_number: string;
   instagram: string | null;
   production_stage: string | null;
@@ -170,7 +173,37 @@ export function ProductionForm({
           <SaveButton className="btn">Guardar Instagram</SaveButton>
         </form>
       </details>
-      {total !== null && !stage && (
+      {o.online && !stage && (
+        <>
+        <div className="deposit-state" role="status">
+          <div><small>Mercado Pago · Abono del 50 %</small>
+            <h3>Esperando acreditación</h3>
+            <p>El estado se actualiza automáticamente. Si el cliente ya pagó, evita solicitar otro pago.</p>
+          </div>
+          <strong>{formatClp.format(expected)}</strong>
+        </div>
+        <details>
+          <summary>Verificar con el comprobante</summary>
+          <form action={verifyOperation} className="quote-form">
+            <input type="hidden" name="id" value={o.id} />
+            <label>Número de operación de Mercado Pago
+              <input name="payment" inputMode="numeric" pattern="[0-9]{1,24}" required />
+            </label>
+            <SaveButton>Consultar Mercado Pago</SaveButton>
+          </form>
+        </details>
+        </>
+      )}
+      {stage === 'queued' && (
+        <div className="deposit-state paid">
+          <div><small>Abono acreditado · {displayDate(o.paid!)}</small>
+            <h3>{formatClp.format(o.deposit_clp!)} recibidos</h3>
+            <p>Inicia este pedido cuando el taller tenga capacidad. Entrega el {displayDate(o.due!)}.</p>
+          </div>
+          {button('start', 'Iniciar fabricación')}
+        </div>
+      )}
+      {total !== null && !stage && !o.online && (
         <form className="quote-form" action={updateWorkshop}>
           {hidden('deposit')}
           <label>
@@ -195,6 +228,7 @@ export function ProductionForm({
       {stage && (
         <>
           <dl className="work-facts">
+            {o.started && <div><dt>Inicio de fabricación</dt><dd>{displayDate(o.started)}</dd></div>}
             <div>
               <dt>Entrega acordada</dt>
               <dd>{displayDate(o.due!)}</dd>

@@ -1,6 +1,6 @@
 'use server';
 
-import { refreshDeposit } from '../../reconcile-payment';
+import { reconcilePayment, refreshDeposit } from '../../reconcile-payment';
 import { mpEnabled } from '../../mercadopago';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
@@ -87,12 +87,18 @@ export async function updateWorkshop(form: FormData) {
       previous = 'instagram';
       event = 'Instagram actualizado';
       break;
+    case 'start':
+      assignment = "production_stage='making', production_started_on=" + todaySql;
+      condition = "production_stage='queued' AND deposit_clp > 0";
+      event = 'Fabricación iniciada';
+      break;
     case 'deposit':
       if (!z.iso.date().safeParse(date).success) redirect(path + 'datos');
       value = date;
       assignment =
-        "production_stage='making', deposited_on=$3::text::date, deposit_clp=(item_clp+CASE WHEN deposit_on_item THEN 0 ELSE shipping_clp END+1)/2, delivery_date=$3::text::date+14, color_deadline=$3::text::date+7";
-      condition = `status='quote_ready' AND production_stage IS NULL AND $3::text::date <= ${todaySql}`;
+        "production_stage='queued', deposited_on=$3::text::date, deposit_clp=(item_clp+CASE WHEN deposit_on_item THEN 0 ELSE shipping_clp END+1)/2, delivery_date=$3::text::date+14, color_deadline=$3::text::date+7";
+      condition = `status='quote_ready' AND production_stage IS NULL AND $3::text::date <= ${todaySql}
+        AND NOT EXISTS (SELECT 1 FROM public.deposit_checkouts c WHERE c.order_id=orders.id AND c.checkout_url IS NOT NULL)`;
       event = 'Abono del 50 % recibido';
       break;
     case 'schedule':
@@ -100,7 +106,7 @@ export async function updateWorkshop(form: FormData) {
         redirect(path + 'datos');
       value = date;
       assignment = `delivery_date=$3::text::date, color_deadline=CASE WHEN color_deadline < ${todaySql} AND $6::boolean=false THEN least(color_deadline,$3::text::date-7) ELSE $3::text::date-7 END`;
-      condition = `production_stage IN ('making','ready') AND $3::text::date >= GREATEST(deposited_on,${todaySql}) AND $3::text::date <> delivery_date`;
+      condition = `production_stage IN ('queued','making','ready') AND $3::text::date >= GREATEST(deposited_on,${todaySql}) AND $3::text::date <> delivery_date`;
       previous = 'delivery_date::text';
       event = 'Entrega reprogramada';
       break;
@@ -136,7 +142,7 @@ export async function updateWorkshop(form: FormData) {
         redirect(path + 'datos');
       assignment = 'adjustment_clp=adjustment_clp+$3::text::integer';
       condition =
-        "production_stage IN ('making','ready') AND item_clp+shipping_clp+adjustment_clp+$3::text::integer BETWEEN deposit_clp+balance_received AND 200000000";
+        "production_stage IN ('queued','making','ready') AND item_clp+shipping_clp+adjustment_clp+$3::text::integer BETWEEN deposit_clp+balance_received AND 200000000";
       event = 'Ajuste al saldo';
       break;
     case 'balance':
@@ -214,4 +220,26 @@ export async function syncDeposits(references: string[]) {
     return Boolean(updated?.production_stage);
   }));
   return results.some(Boolean);
+}
+
+
+export async function verifyOperation(form: FormData) {
+  if (!mpEnabled() || !(await authorizedAdmin())) redirect('/gestion/pedidos');
+  const id = z.uuidv4().parse(form.get('id'));
+  const operation = String(form.get('payment') ?? '').trim();
+  let verified = false;
+  if (/^\d{1,24}$/.test(operation)) {
+    try {
+      const result = await database().query('SELECT id FROM public.deposit_checkouts WHERE order_id=$1', [id]);
+      const checkout = result.rows[0];
+      if (checkout) {
+        await reconcilePayment(operation, checkout.id);
+        const applied = await database().query('SELECT 1 FROM public.mp_payments WHERE checkout_id=$1 AND applied', [checkout.id]);
+        verified = applied.rowCount === 1;
+      }
+    } catch {
+      console.warn('MP: consulta de operación indisponible');
+    }
+  }
+  redirect('/gestion/pedidos?folio=' + id + '&resultado=' + (verified ? 'actualizado' : 'sinacreditar'));
 }

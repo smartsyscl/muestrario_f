@@ -31,8 +31,13 @@ export function orderPayment(order: any, id: string) {
       order.currency !== 'CLP' || String(order.user_id) !== process.env.MP_COLLECTOR_ID) return null;
   const amount = Number(order.total_amount);
   if (!Number.isSafeInteger(amount) || amount <= 0) return null;
-  const approved = order.status === 'processed' && order.status_detail === 'accredited' &&
-    Number(order.total_paid_amount) === amount;
+  const payments = order.transactions?.payments;
+  const payment = Array.isArray(payments) && payments.length === 1 ? payments[0] : undefined;
+  const credited = payment?.status_detail === 'accredited' &&
+    ['processed', 'approved'].includes(payment.status) && Number(payment.paid_amount) === amount;
+  const paid = order.total_paid_amount == null ? credited : Number(order.total_paid_amount) === amount;
+  const approved = order.status === 'processed' && paid &&
+    (order.status_detail === 'accredited' || (order.status_detail == null && credited));
   if (approved && !Number.isFinite(Date.parse(order.last_updated_date))) return null;
   return {
     id, live_mode: false, collector_id: order.user_id, currency_id: order.currency,

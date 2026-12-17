@@ -24,6 +24,11 @@ test('Orders firma en minúsculas y solo acredita el total del vendedor de prueb
   };
   process.env.MP_COLLECTOR_ID = '123';
   assert.equal(orderPayment(order, id).status, 'approved');
+  const nested = { ...order, total_paid_amount: undefined, status_detail: undefined,
+    transactions: { payments: [{ status: 'processed', status_detail: 'accredited', paid_amount: '17495' }] } };
+  assert.equal(orderPayment(nested, id).status, 'approved');
+  assert.notEqual(orderPayment({ ...nested, total_paid_amount: '1' }, id).status, 'approved');
+  assert.notEqual(orderPayment({ ...nested, status: 'refunded' }, id).status, 'approved');
   for (const change of [{user_id:'456'}, {currency:'USD'}, {live_mode:true}, {status:'pending'}, {total_paid_amount:'1'}]) {
     assert.notEqual(orderPayment({...order, ...change}, id)?.status, 'approved');
   }

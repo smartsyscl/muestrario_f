@@ -1,3 +1,4 @@
+import { DepositSync } from './deposit-sync';
 import { refreshDeposit } from '../../reconcile-payment';
 import type { Metadata } from 'next';
 import { z } from 'zod';
@@ -41,6 +42,7 @@ type Order = Production & {
 };
 
 const messages: Record<string, string> = {
+  sinacreditar: 'Mercado Pago aún no confirmó esta operación para el pedido. Revisa el número del comprobante.',
   actualizado: 'Pedido actualizado.',
   conflicto:
     'El pedido cambió o el plazo venció. Revisa los datos antes de continuar.',
@@ -111,6 +113,8 @@ export default async function OrdersPage({
       await refreshDeposit(id.data);
       const result = await database().query<Order>(
         `SELECT id, customer_name, customer_email, customer_phone,
+                to_jsonb(orders)->>'production_started_on' AS started, deposited_on::text AS paid,
+                EXISTS (SELECT 1 FROM public.deposit_checkouts c WHERE c.order_id=orders.id AND c.checkout_url IS NOT NULL) AS online,
                 delivery, deposit_on_item, lamp_variant, requested_size, tones, status, item_clp, shipping_clp, order_number, instagram, revision, history, production_stage, deposit_clp, adjustment_clp, balance_received, delivery_date::text AS due, color_deadline::text AS cutoff, ${todaySql}::text AS today
          FROM public.orders WHERE id = $1`,
         [id.data]
@@ -273,7 +277,7 @@ export default async function OrdersPage({
                   ? 'Confirmar importe'
                   : order.production_stage
                     ? 'Importe del pedido'
-                    : 'Listo para cobrar'}
+                    : order.online ? 'Pago en verificación' : 'Listo para cobrar'}
               </h2>
               {message && <p role="status">{message}</p>}
               {total === null ? (
@@ -297,13 +301,14 @@ export default async function OrdersPage({
                   </dd>
                 </dl>
               )}
-              {mpEnabled() && order.deposit_on_item && total !== null && !order.production_stage && (
+              {mpEnabled() && order.deposit_on_item && total !== null && !order.production_stage && !order.online && (
                 <form action="/gestion/pedidos/abono" method="post">
                   <input type="hidden" name="order" value={order.id} />
                   <button className="btn">Abrir enlace de abono de prueba</button>
                 </form>
               )}
             </section>
+            {order.online && !order.production_stage && <DepositSync references={order.id} />}
             <ProductionForm order={order} total={total} />
           </div>
         )}

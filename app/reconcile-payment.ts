@@ -2,14 +2,19 @@ import { z } from 'zod';
 import { database } from './db';
 import { mpEnabled, mpRequest, orderPayment } from './mercadopago';
 
-export async function reconcilePayment(id: string) {
+export async function reconcilePayment(id: string, expectedCheckout?: string) {
   const isOrder = id.startsWith('ORDTST');
   const payment = isOrder
     ? orderPayment(await mpRequest('/v1/orders/' + id), id)
     : await mpRequest('/v1/payments/' + id);
-  if (!payment) return 422;
+  if (!payment) {
+    console.warn('MP: orden incompatible con vendedor, moneda o entorno', { id });
+    return 422;
+  }
+  if (expectedCheckout && payment.external_reference !== expectedCheckout) return 422;
   if (String(payment.id)!==id || payment.live_mode!==false || String(payment.collector_id)!==process.env.MP_COLLECTOR_ID ||
       payment.currency_id!=='CLP' || !z.uuidv4().safeParse(payment.external_reference).success) return 422;
+  console.info('MP verificación', { source: isOrder ? 'orders' : 'payments', status: payment.status });
   const client = await database().connect();
   try {
     await client.query('BEGIN');
@@ -21,7 +26,7 @@ export async function reconcilePayment(id: string) {
     await client.query(`INSERT INTO public.mp_payments(payment_id,checkout_id,status,approved_at) VALUES($1,$2,$3,$4)
       ON CONFLICT(payment_id) DO UPDATE SET status=excluded.status,approved_at=coalesce(mp_payments.approved_at,excluded.approved_at) WHERE NOT mp_payments.applied`,[id,checkout.id,payment.status,payment.date_approved]);
     if (payment.status==='approved' && payment.date_approved) {
-      const updated=await client.query(`UPDATE public.orders SET production_stage='making',deposit_clp=$2,
+      const updated=await client.query(`UPDATE public.orders SET production_stage='queued',deposit_clp=$2,
         deposited_on=($3::timestamptz AT TIME ZONE 'America/Santiago')::date,
         delivery_date=($3::timestamptz AT TIME ZONE 'America/Santiago')::date+14,
         color_deadline=($3::timestamptz AT TIME ZONE 'America/Santiago')::date+7,
@@ -66,7 +71,7 @@ export async function refreshDeposit(reference: string) {
     const payment = search.results?.find((item: {status: string; external_reference: string}) =>
       item.status === 'approved' && item.external_reference === checkout.id);
     if (payment && /^\d+$/.test(String(payment.id))) {
-      await reconcilePayment(String(payment.id));
+      await reconcilePayment(String(payment.id), checkout.id);
       return await read();
     }
     return updated;
