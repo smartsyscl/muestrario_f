@@ -1,0 +1,126 @@
+# F de Francisca · Guía de continuidad para Codex, Claude y otras IA
+
+## Empieza aquí
+
+Tienda chilena de lámparas personalizadas y panel privado de un taller. El cliente elige modelo, franjas y tonos, define entrega y paga un abono en Mercado Pago. Una sola administradora gestiona los pedidos, principalmente desde iPhone. El objetivo inmediato es validar el flujo completo del taller en desarrollo antes de habilitar cobros reales.
+
+- Repositorio [smartsyscl/muestrario_f](https://github.com/smartsyscl/muestrario_f). Base de trabajo y destino de PR: `evolution`. **Mantén `master` y producción fuera de los cambios hasta autorización expresa.**
+- Versión verificada en GitHub: [734fe60](https://github.com/smartsyscl/muestrario_f/commit/734fe6052ddd9bfabf89fd8edb248ec19720ba50). Vercel informó despliegue exitoso. Falta comprobar visualmente el último cambio de estados en el entorno remoto.
+- [Tienda de pruebas](https://dev.fdefrancisca.cl/) · [Panel](https://dev.fdefrancisca.cl/gestion/pedidos) · Producción reservada: `www.fdefrancisca.cl`.
+- Responde en español, con instrucciones concretas y un paso verificable cada vez. El dueño hace las pruebas en navegador y suele enviar capturas. Indica rama, resultado probado, limitaciones y próximo paso. Oculta datos de clientes, tokens y contraseñas.
+- Para ahorrar contexto, lee primero esta guía y las instrucciones locales aplicables. Compara el commit actual, revisa solo el módulo de la tarea y sus pruebas. El código vigente prevalece si esta guía quedó atrás. La nueva cuenta necesita sus propios permisos en GitHub, Vercel, Neon y Mercado Pago.
+
+### Primer mensaje sugerido para otra IA
+
+> Retoma F de Francisca usando CONTEXTO_IA.md. Verifica la rama remota evolution y los cambios desde 734fe60. Continúa con la prueba de taller FF-18 descrita abajo. Si ya avanzó, identifica el siguiente paso pendiente. Trabaja en español y limita las lecturas al módulo afectado. Distingue simulaciones locales, sandbox y producción. No publiques en master, no cobres dinero real y no borres datos. Antes de cambiar un flujo, explica el impacto en pedidos existentes.
+
+## Punto exacto de reanudación
+
+El último cambio agregó filtros y estados de pago al resumen, listado y detalle, y bloqueó la reapertura del checkout durante una revisión. El usuario había cerrado un checkout sin pagar y veía «Esperando acreditación». Una orden abierta por sí sola no permite asegurar que hubo abandono.
+
+1. Revisar el resumen y el detalle de **FF-18** en desarrollo. Se recuperó de un rechazo y confirmó **$87.495 CLP** de abono conservando el folio. Comprobar una sola acreditación, saldo, entrega y estado actual. Si ya cambió, evitar repetir acciones.
+2. Con un pedido de prueba pagado y «Por iniciar», pulsar «Iniciar fabricación» una vez. Verificar fecha de inicio en Chile, historial, agenda y que el compromiso de entrega se conserve.
+3. Probar cambio de colores sin costo dentro de plazo, bloqueo fuera de plazo, ajuste de precio con motivo y reprogramación excepcional. Si FF-18 ya venció, usar otro pedido de prueba para validar el plazo vigente. Verificar saldo y fechas tras cada cambio.
+4. Probar «Listo para entregar», registro del saldo de prueba y entrega. Revisar historial y que el pedido salga de pendientes. El registro administrativo del saldo es manual. El cobro online del saldo está pendiente de desarrollo.
+5. Revisar el pedido abandonado y FF-19. Esperar respectivamente «Pendiente de pago» y «Pago rechazado», ambos sin abono, entrega ni fabricación si no hubo intentos posteriores exitosos. Validar en iPhone y escritorio.
+
+**Siguiente trabajo tras estas pruebas:** conseguir una operación realmente pendiente en sandbox, completar la presentación visual del recibo con lámpara, tonos, importes y fechas, diseñar el cobro del saldo separado del abono, definir despachos definitivos, auditar seguridad y preparar producción. Confirmar prioridades con el dueño. La existencia de esta hoja de ruta no autoriza despliegues productivos.
+
+## Reglas de negocio
+
+- Pesos chilenos enteros, formato `es-CL`. Zona horaria `America/Santiago`. Folio visible `FF-<order_number>`; el detalle administrativo recibe el UUID interno en `?folio=`.
+- Modelos con precio conocido pasan a pedido. Para medidas especiales se confirma el importe en el taller. Orden del catálogo: Atom y Mini, Mignon, Petit, Moyen y Grand, modelos de pie y pantallas. Conservar el orden de las franjas.
+- Pedidos nuevos con `deposit_on_item=true`: abono = mitad de la lámpara redondeada hacia arriba. Despacho completo al saldo. Saldo = lámpara + despacho + ajustes − abono − saldo ya recibido. Ejemplo: $44.990 + $6.000 − $22.495 = $28.495. Respetar el cálculo histórico de los pedidos anteriores.
+- Retiro gratis. Despacho de prueba $6.000 a Chile con región, comuna y dirección. Pendiente tarifario real por comuna en RM y regiones. Regiones en caja, Santiago normalmente kraft. Blue Express aún sin integrar.
+- El abono acreditado deja el pedido en **Por iniciar**. La administradora decide cuándo comenzar cada fabricación. Entrega a 14 días corridos desde el abono. Cambios de colores sin cargo hasta 7 días antes de la entrega inclusive. Reprogramaciones excepcionales con motivo. Planificación de materiales los lunes.
+- Una sola administradora. Búsqueda por cliente, Instagram y folio. Mantener estética cálida de la marca, crema, rosa, lila y café, tarjetas redondeadas, controles táctiles y formularios compactos. Evitar ventanas adicionales para pedidos manuales.
+
+## Mapa mínimo del proyecto
+
+Next.js App Router, React, TypeScript, Node 24, PostgreSQL en Neon con `pg`, validación Zod y Vercel. Rutas relativas a la raíz.
+
+| Tarea | Archivos de entrada |
+|---|---|
+| Catálogo y personalización | `app/catalog.tsx`, `app/lamparas.ts`, `app/colores.json` |
+| Checkout, región y comuna | `app/quote-dialog.tsx`, `app/delivery.ts`, `app/comunas.json` |
+| Crear pedido y conectar Neon | `app/api/pedidos/route.ts`, `app/db.ts` |
+| Abrir Checkout Pro | `app/open-checkout.ts`, `app/api/mercadopago/checkout/route.ts`, `app/gestion/pedidos/abono/route.ts` |
+| Firma, API y conciliación | `app/mercadopago.ts`, `app/api/mercadopago/webhook/route.ts`, `app/reconcile-payment.ts` |
+| Estado derivado y retorno | `app/payment-stage.ts`, `app/pago/page.tsx`, `app/pago/retry.tsx` |
+| Sesión privada | `app/gestion/auth.ts`, `app/gestion/credentials.ts` |
+| Panel bajo `app/gestion/pedidos/` | `desk.tsx` resumen, lista y agenda · `page.tsx` detalle · `production.tsx` controles · `actions.ts` operaciones · `workshop.ts` fechas · `stage.tsx` etapas · `deposit-sync.tsx` sincronización · `workshop.css` estilos |
+| Alta manual y edición | `app/gestion/pedidos/nuevo/`, `app/gestion/pedidos/tone-editor.tsx`, `app/gestion/pedidos/quote-price.tsx` |
+
+### Arranque y verificación
+
+Ejecuta en la raíz del repositorio. Si HEAD está desacoplado o la rama local está atrasada, comprueba `origin/evolution` antes de editar. Evita sobrescribir cambios locales.
+
+```bash
+git status -sb
+git fetch origin evolution
+git log -1 --oneline origin/evolution
+git diff --stat 734fe60..origin/evolution
+node -v
+npm ci
+npm run dev
+```
+
+En otra terminal, para verificar cambios:
+
+```bash
+node --test tests/*.test.mjs
+npm run typecheck
+npm run build
+git diff --check
+```
+
+En el corte pasaron 9 pruebas en `tests/admin-credentials.test.mjs`, `tests/mercadopago.test.mjs` y `tests/workshop-calendar.test.mjs`. Las simulaciones adicionales con PGlite se hicieron en archivos temporales externos al repositorio. Para cambios de base, recrear una base aislada con las migraciones y repetir integración. Comprobar el commit desplegado en Vercel y el dominio de desarrollo.
+
+## Configuración privada y datos
+
+En Vercel, revisar **Preview → evolution**. Una variable de rama tiene prioridad sobre la general de Preview. Tras editar variables, generar un despliegue nuevo. Mantener los valores privados fuera de Git y del chat.
+
+| Variable | Contenido |
+|---|---|
+| `DATABASE_URL` | Conexión Neon de la rama de pruebas `preview`, base `neondb`. Verificar que la rama siga vigente. Producción usa su propia conexión. |
+| `ORDER_ADMIN_PASSWORD` | Contraseña privada, mínimo 8 caracteres, mayúscula y signo. |
+| `ORDER_ADMIN_SESSION_SECRET` | Secreto aleatorio independiente, mínimo 32 caracteres. |
+| `MP_SANDBOX` | `true`. El código actual deshabilita Mercado Pago en Vercel Production. |
+| `MP_ACCESS_TOKEN` | Access Token de prueba de la aplicación activa de Checkout Pro. |
+| `MP_COLLECTOR_ID` | ID numérico del vendedor de prueba de esa aplicación. Solo dígitos. |
+| `MP_BASE_URL` | `https://dev.fdefrancisca.cl` |
+| `MP_WEBHOOK_SECRET` | Firma secreta del webhook de prueba de la misma aplicación. |
+
+Migraciones SQL ordenadas `db/migrations/001` a `008`. El dueño confirmó haber aplicado la 008 en Neon de pruebas. Verificar el esquema antes de aplicar pendientes. Varias migraciones no son repetibles. Tablas principales: `public.orders`, `public.deposit_checkouts`, `public.mp_payments`. El historial está en `orders.history` (JSONB). La 008 agrega `queued` y `production_started_on`. Conservar pedidos y secuencias.
+
+Consulta de diagnóstico de solo lectura en Preview. Cambiar los folios según el caso. Puede haber varias filas para distintos intentos.
+
+```sql
+SELECT o.order_number, o.status, o.production_stage, o.deposit_clp,
+       o.deposited_on, o.production_started_on, o.delivery_date, o.color_deadline,
+       o.item_clp + o.shipping_clp + o.adjustment_clp
+         - coalesce(o.deposit_clp, 0) - o.balance_received AS saldo_clp,
+       c.amount AS abono_esperado, p.status AS estado_mp, p.applied
+FROM public.orders o
+LEFT JOIN public.deposit_checkouts c ON c.order_id = o.id
+LEFT JOIN public.mp_payments p ON p.checkout_id = c.id
+WHERE o.order_number IN (18, 19)
+ORDER BY o.order_number, p.approved_at DESC NULLS LAST;
+```
+
+## Mercado Pago y diagnóstico
+
+- Integración activa: Checkout Pro con API de Orders, `POST /v1/orders`, `checkout_url` y `GET /v1/orders/{id}`. Se conserva compatibilidad con pagos numéricos. Las tarjetas se introducen en Mercado Pago. Usar comprador y vendedor de prueba distintos de Chile.
+- Webhook de prueba: `https://dev.fdefrancisca.cl/api/mercadopago/webhook`. Revisar eventos Order (Mercado Pago) y Pagos (legacy). Retorno `/pago?checkout=<uuid>`. La URL de regreso por sí sola nunca acredita dinero.
+- El servidor verifica firma del webhook, consulta al proveedor, valida entorno, vendedor, CLP, referencia e importe y aplica el abono en transacción. Conservar idempotencia, bloqueo y control de revisión. Un checkout por pedido. La recuperación reutiliza el folio.
+- Respaldo de conciliación al volver, abrir detalle y consultar pedidos visibles del panel cada 60 segundos. Para aislar el webhook, cerrar panel y permanecer en Mercado Pago tras aprobar. En Vercel buscar `MP resultado de abono` con `origin=webhook` y `applied=true`. `origin=consulta` significa recuperación posterior.
+- El estado comercial combina `quote_requested` o `quote_ready`, registros de pagos y `production_stage` (`queued → making → ready → delivered`). `review` y `rejected` son estados derivados. Una revisión activa tiene prioridad sobre rechazos previos. Esperar confirmación antes de reintentar. Mantener bloqueado un segundo cobro si ya se pagó.
+- Diagnóstico: `MP estado de orden`, `MP estado de retorno`, `MP validación de orden`, `MP conciliación SQL`. Un 201 al crear indica orden creada. Para saber si se pagó, mirar transacciones y conciliación. El 422 histórico de FF-13 se resolvió corrigiendo el formato numérico de `MP_COLLECTOR_ID`. Un ID `ORDTST…` identifica la orden y un número identifica una operación.
+- Pruebas sandbox confirmadas por el dueño: aprobación APRO, webhook autónomo, FF-13 acreditado en cola, FF-18 rechazo FUND y recuperación APRO, FF-19 rechazo del emisor. **CONT produjo `failed/rejected_by_issuer` y `action_required/waiting_retry` en FF-19**. El escenario pendiente real sigue abierto. El portal mostró R$ en una vista, pero el evento indicó CLP.
+- Solo en simulación local: revisión activa con intento fallido previo, bloqueo de reintento, abandono sin fecha, duplicados de notificación, firma inválida y discrepancias de vendedor o importe. Revalidar seguridad y concurrencia antes de producción.
+
+## Antes de producción
+
+Comprobar el flujo administrativo de extremo a extremo, estados pendientes y reintentos reales, manejo de reembolsos y contracargos, protección de sesión y acciones, límites de solicitudes, secretos, privacidad de logs, permisos de Neon, copias y recuperación. Verificar tarifas definitivas, conciliación y credenciales de producción. La salida a producción requiere trabajo de código para separar pruebas y cobros reales y autorización del dueño. No basta con cambiar una variable.
+
+Actualiza esta guía tras cada hito con el último commit, decisiones, pruebas y el siguiente paso. Evita acumular conversaciones completas.
