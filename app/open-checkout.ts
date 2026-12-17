@@ -25,7 +25,7 @@ export async function openCheckout(req: Request, admin: boolean) {
       const base = new URL(process.env.MP_BASE_URL!).origin;
       step = 'ORDEN';
       const amount = String(checkout.amount);
-      const returnUrl = base + '/pago';
+      const returnUrl = base + '/pago?checkout=' + checkout.id;
       const result = await mpRequest('/v1/orders', {
         type: 'online', processing_mode: 'manual', capture_mode: 'automatic',
         total_amount: amount, external_reference: checkout.id,

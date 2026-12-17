@@ -1,9 +1,23 @@
 import Link from 'next/link';
+import { refreshDeposit } from '../reconcile-payment';
+import Retry from './retry';
 
-export default function PaymentReturn() {
-  return <main className="container management"><section className="management-card">
-    <h1>Volviste de Mercado Pago</h1>
-    <p>Consulta el resultado en tu actividad de Mercado Pago. El taller registra el abono cuando recibe la confirmación.</p>
-    <Link href="/">Volver al muestrario</Link>
-  </section></main>;
+export default async function PaymentReturn({ searchParams }: {
+  searchParams: Promise<{ checkout?: string }>;
+}) {
+  const { checkout } = await searchParams;
+  const result = checkout ? await refreshDeposit(checkout) : null;
+  const confirmed = result?.applied && result.deposit_clp > 0;
+  return <main className="container management">
+    <section className="management-card" style={{maxWidth: 560, margin: '8vh auto', padding: 'clamp(20px,5vw,40px)'}}>
+      {result && <strong>Pedido FF-{result.order_number}</strong>}
+      <h1 style={{fontSize: 'clamp(28px,5vw,40px)'}}>
+        {confirmed ? 'Abono confirmado' : 'Verificando tu abono'}
+      </h1>
+      {confirmed ? <p>Registramos tu abono de <strong>${Number(result.deposit_clp).toLocaleString('es-CL')} CLP</strong>. El taller ya recibió tu pedido.</p>
+        : <p>Si Mercado Pago ya acreditó tu pago, conserva el comprobante y evita pagar otra vez. El taller actualizará tu pedido al confirmar el abono.</p>}
+      {!confirmed && checkout && <Retry />}
+      <Link href="/">Volver al muestrario</Link>
+    </section>
+  </main>;
 }

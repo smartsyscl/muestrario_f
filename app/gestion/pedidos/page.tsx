@@ -1,3 +1,4 @@
+import { refreshDeposit } from '../../reconcile-payment';
 import type { Metadata } from 'next';
 import { z } from 'zod';
 import { database } from '../../db';
@@ -107,6 +108,7 @@ export default async function OrdersPage({
       : '';
   if (id.success) {
     try {
+      await refreshDeposit(id.data);
       const result = await database().query<Order>(
         `SELECT id, customer_name, customer_email, customer_phone,
                 delivery, deposit_on_item, lamp_variant, requested_size, tones, status, item_clp, shipping_clp, order_number, instagram, revision, history, production_stage, deposit_clp, adjustment_clp, balance_received, delivery_date::text AS due, color_deadline::text AS cutoff, ${todaySql}::text AS today

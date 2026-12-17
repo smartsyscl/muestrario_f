@@ -1,0 +1,77 @@
+import { z } from 'zod';
+import { database } from './db';
+import { mpEnabled, mpRequest, orderPayment } from './mercadopago';
+
+export async function reconcilePayment(id: string) {
+  const isOrder = id.startsWith('ORDTST');
+  const payment = isOrder
+    ? orderPayment(await mpRequest('/v1/orders/' + id), id)
+    : await mpRequest('/v1/payments/' + id);
+  if (!payment) return 422;
+  if (String(payment.id)!==id || payment.live_mode!==false || String(payment.collector_id)!==process.env.MP_COLLECTOR_ID ||
+      payment.currency_id!=='CLP' || !z.uuidv4().safeParse(payment.external_reference).success) return 422;
+  const client = await database().connect();
+  try {
+    await client.query('BEGIN');
+    const {rows:[checkout]} = await client.query('SELECT * FROM public.deposit_checkouts WHERE id=$1 FOR UPDATE',[payment.external_reference]);
+    if (!checkout || checkout.amount !== payment.transaction_amount ||
+        (isOrder && new URL(checkout.checkout_url).searchParams.get('order_id') !== id)) {
+      await client.query('ROLLBACK'); return 422;
+    }
+    await client.query(`INSERT INTO public.mp_payments(payment_id,checkout_id,status,approved_at) VALUES($1,$2,$3,$4)
+      ON CONFLICT(payment_id) DO UPDATE SET status=excluded.status,approved_at=coalesce(mp_payments.approved_at,excluded.approved_at) WHERE NOT mp_payments.applied`,[id,checkout.id,payment.status,payment.date_approved]);
+    if (payment.status==='approved' && payment.date_approved) {
+      const updated=await client.query(`UPDATE public.orders SET production_stage='making',deposit_clp=$2,
+        deposited_on=($3::timestamptz AT TIME ZONE 'America/Santiago')::date,
+        delivery_date=($3::timestamptz AT TIME ZONE 'America/Santiago')::date+14,
+        color_deadline=($3::timestamptz AT TIME ZONE 'America/Santiago')::date+7,
+        revision=revision+1,history=history||jsonb_build_array(jsonb_build_object('event','Abono recibido por Mercado Pago','at',$3::timestamptz))
+        WHERE id=$1 AND status='quote_ready' AND production_stage IS NULL AND deposit_on_item AND (item_clp+1)/2=$2`,[checkout.order_id,checkout.amount,payment.date_approved]);
+      if(updated.rowCount) await client.query('UPDATE public.mp_payments SET applied=true WHERE payment_id=$1',[id]);
+    }
+    await client.query('COMMIT');
+    return 200;
+  } catch (error) {
+    console.error("MP conciliación SQL", error instanceof Error && "code" in error ? error.code : "unknown");
+    await client.query('ROLLBACK'); return 503;
+  } finally {client.release();}
+}
+
+export async function refreshDeposit(reference: string) {
+  if (!mpEnabled() || !z.uuidv4().safeParse(reference).success) return null;
+  const read = async () => {
+    const { rows } = await database().query(`
+      SELECT c.id, c.checkout_url, o.order_number, o.deposit_clp, o.production_stage,
+        EXISTS (SELECT 1 FROM public.mp_payments p WHERE p.checkout_id=c.id AND p.applied) AS applied
+      FROM public.deposit_checkouts c JOIN public.orders o ON o.id=c.order_id
+      WHERE c.id=$1 OR c.order_id=$1`, [reference]);
+    return rows[0];
+  };
+  try {
+    const checkout = await read();
+    if (!checkout?.checkout_url || checkout.production_stage) return checkout;
+    const id = new URL(checkout.checkout_url).searchParams.get('order_id');
+    if (!id || !/^ORDTST[A-Z0-9]+$/.test(id)) return checkout;
+    try {
+      const status = await reconcilePayment(id);
+      if (status !== 200) console.warn('MP verificación de orden', { status });
+    } catch {
+      console.warn('MP orden indisponible');
+    }
+    const updated = await read();
+    if (updated?.production_stage) return updated;
+
+    // Checkout Pro también puede exponer la acreditación como pago individual.
+    const search = await mpRequest('/v1/payments/search?external_reference=' + checkout.id);
+    const payment = search.results?.find((item: {status: string; external_reference: string}) =>
+      item.status === 'approved' && item.external_reference === checkout.id);
+    if (payment && /^\d+$/.test(String(payment.id))) {
+      await reconcilePayment(String(payment.id));
+      return await read();
+    }
+    return updated;
+  } catch {
+    console.warn('MP verificación de abono pendiente');
+    return null;
+  }
+}
