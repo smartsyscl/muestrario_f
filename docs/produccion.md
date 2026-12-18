@@ -77,6 +77,13 @@ no reciben mensajes. No se envían mensajes por pedidos históricos al migrar.
 
 ### Pago del saldo
 
+El enlace requiere un código enviado al correo del pedido antes de mostrar
+datos o abrir Mercado Pago. Aplicar 016 después de 015 y del despliegue
+compatible. No se necesita una variable nueva. En Preview el correo del pedido
+debe coincidir con EMAIL_TEST_TO para recibir el código. El código dura diez
+minutos y la sesión dura veinte. Los enlaces existentes también requieren
+verificación tras el despliegue.
+
 Aplicar 015 después de 014 en cada base, tras desplegar el código compatible.
 El correo de pedido listo incluye un enlace privado al sitio del taller. Allí
 el cliente confirma el importe y continúa a Checkout Pro. La confirmación del

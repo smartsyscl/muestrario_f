@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { database } from './db';
 import { isOrderId, mpEnabled, mpRequest, orderPayment, validCheckoutUrl } from './mercadopago';
 import { scheduleEmailDelivery } from './transactional-email';
+import { hasBalanceAccess } from './balance-access';
 
 const uuid = (value: string) => z.uuidv4().safeParse(value).success;
 
@@ -31,8 +32,8 @@ export async function refreshOrderBalance(orderId: string) {
 
 // A durable attempt is committed before contacting Mercado Pago. Retrying a
 // network failure uses the same provider idempotency key.
-export async function startBalancePayment(token: string) {
-  if (!mpEnabled() || !uuid(token)) return null;
+export async function startBalancePayment(token: string, session?: string) {
+  if (!mpEnabled() || !(await hasBalanceAccess(token, session))) return null;
   const db = await database().connect();
   let attempt: { id: string; checkout_url: string | null; status: string } | undefined;
   let info: { folio: string; email: string | null; amount: number } | undefined;

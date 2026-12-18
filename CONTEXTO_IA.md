@@ -16,6 +16,20 @@ Tienda chilena de lámparas personalizadas y panel privado de un taller. El clie
 
 ## Punto exacto de reanudación
 
+### Verificación de acceso al saldo
+
+El enlace de saldo ahora requiere un código de ocho dígitos enviado al correo
+registrado. Antes de verificar no muestra folio ni importe. El código vence
+en diez minutos, admite cinco intentos y se usa una sola vez. La sesión
+HttpOnly dura veinte minutos y queda vinculada al enlace. El servidor vuelve
+a validar la sesión antes de iniciar Mercado Pago.
+
+Aplicar 016 en Neon Preview después de 015. En Preview el correo del pedido
+debe coincidir con EMAIL_TEST_TO. Se reutiliza ORDER_ADMIN_SESSION_SECRET con
+separación de dominio para proteger el código. El cron elimina credenciales
+vencidas. Se verificó el acceso con envío simulado y PostgreSQL en memoria.
+Falta probar recepción real del código y el retorno de Mercado Pago en Preview.
+
 ### Cobro del saldo con Mercado Pago
 
 El primer abono mantiene su flujo actual. Al marcar listo, se crea un enlace

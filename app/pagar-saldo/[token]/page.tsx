@@ -1,7 +1,9 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
 import type { Metadata } from 'next';
-import { readBalancePayment, reconcileBalancePayment, startBalancePayment } from '../../balance-payments';
+import { readBalancePayment, reconcileBalancePayment } from '../../balance-payments';
+import { balanceChallengeCookie, balanceSessionCookie, hasBalanceAccess } from '../../balance-access';
+import { closeAccess, confirmCode, payBalance, requestCode } from '../actions';
 import { mpEnabled } from '../../mercadopago';
 import { formatClp } from '../../lamparas';
 import styles from '../../pago/payment.module.css';
@@ -12,20 +14,42 @@ export const metadata: Metadata = {
   referrer: 'no-referrer'
 };
 
-async function pay(token: string) {
-  'use server';
-  let url: string | null = null;
-  try { url = await startBalancePayment(token); }
-  catch { console.error('No se pudo iniciar el pago de saldo.'); }
-  if (url) redirect(url);
-  redirect('/pagar-saldo/' + encodeURIComponent(token) + '?error=1');
-}
-
 export default async function BalancePage({ params, searchParams }: {
-  params: Promise<{ token: string }>; searchParams: Promise<{ error?: string }>;
+  params: Promise<{ token: string }>; searchParams: Promise<{ error?: string; sent?: string }>;
 }) {
   const { token } = await params;
-  const { error } = await searchParams;
+  const { error, sent } = await searchParams;
+  const jar = await cookies();
+  let authorized = false;
+  try { authorized = await hasBalanceAccess(token, jar.get(balanceSessionCookie)?.value); }
+  catch { console.error('No se pudo comprobar el acceso al saldo.'); }
+  if (!authorized) return <main className={styles.page}>
+    <header className={styles.header}><div className={styles.headerInner}>
+      <Link className={styles.brand} href="/"><img className={styles.logo} src="/img/email-logo.png" alt="" width="40" height="40" />F de Francisca</Link>
+    </div></header>
+    <div className={styles.content}><article className={styles.card}>
+      <div className={styles.intro}>
+        <span className={styles.status}>Acceso seguro</span>
+        <h1 className={styles.title}>Verifica tu correo</h1>
+        <p className={styles.description}>Para consultar el saldo, solicita un código al correo registrado en el pedido.</p>
+      </div>
+      <section className={styles.details} aria-label="Verificación de correo">
+        {sent && <p role="status">Enviamos un código al correo registrado. Vence en 10 minutos.</p>}
+        {error && <p role="alert">{error === 'code'
+          ? 'El código no es válido o venció. Solicita uno nuevo si es necesario.'
+          : 'No pudimos completar la verificación. Espera un momento e intenta nuevamente.'}</p>}
+        {jar.get(balanceChallengeCookie)?.value && <form action={confirmCode.bind(null, token)}>
+          <label htmlFor="balance-code">Código de 8 dígitos</label>
+          <input id="balance-code" name="code" inputMode="numeric" autoComplete="one-time-code"
+            pattern="[0-9]{8}" maxLength={8} required className={styles.codeInput} />
+          <button type="submit" className={styles.primary}>Verificar código</button>
+        </form>}
+        <form action={requestCode.bind(null, token)}>
+          <button type="submit" className={styles.secondary}>Enviar código al correo registrado</button>
+        </form>
+      </section>
+    </article></div>
+  </main>;
   let payment = await readBalancePayment(token);
   let verificationUnavailable = false;
   if (payment?.mp_order_id && ['open','pending'].includes(payment.status)) {
@@ -66,11 +90,14 @@ export default async function BalancePage({ params, searchParams }: {
         </dl>
         {error && <p role="alert">No se pudo iniciar el pago. Consulta el estado antes de reintentar.</p>}
         <div className={styles.actions}>
-          {available && <form action={pay.bind(null, token)}>
+          {available && <form action={payBalance.bind(null, token)}>
             <button type="submit" className={styles.primary}>Continuar a Mercado Pago</button>
           </form>}
           {(pending || review) && <Link className={styles.secondary} href={'/pagar-saldo/' + token} prefetch={false}>Consultar estado</Link>}
           <Link className={styles.secondary} href="/">Volver al muestrario</Link>
+          <form action={closeAccess.bind(null, token)}>
+            <button type="submit" className={styles.secondary}>Cerrar acceso</button>
+          </form>
         </div>
       </section>}
     </article><p className={styles.foot}>F de Francisca · Taller de lámparas</p></div>

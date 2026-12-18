@@ -166,6 +166,23 @@
   gap: 10px;
   align-items: center;
 }
+.details form {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.codeInput {
+  width: min(100%, 260px);
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid #a98b91;
+  border-radius: 10px;
+  background: #fffcf9;
+  color: #392b2e;
+  font: inherit;
+  font-size: 18px;
+  letter-spacing: .12em;
+}
 .primary, .secondary {
   display: inline-flex;
   justify-content: center;

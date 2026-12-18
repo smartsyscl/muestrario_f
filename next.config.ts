@@ -11,6 +11,13 @@ const config: NextConfig = {
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' }
       ]
     }, {
+      source: '/pagar-saldo/:path*',
+      headers: [
+        { key: 'Cache-Control', value: 'private, no-store' },
+        { key: 'Referrer-Policy', value: 'no-referrer' },
+        { key: 'X-Robots-Tag', value: 'noindex, nofollow' }
+      ]
+    }, {
       source: '/fonts/archivo-latin.woff2',
       headers: [{ key: 'Access-Control-Allow-Origin', value: '*' }]
     }, {
