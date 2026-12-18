@@ -18,6 +18,7 @@ import { QuotePrice } from './quote-price';
 import { Desk, type Params } from './desk';
 import { Analytics } from './analytics';
 import { PaymentAlerts } from './payment-alerts';
+import { EmailStatus } from './email-status';
 import { ProductionForm, type Production } from './production';
 import { StageTrail } from './stage';
 import { todaySql } from './workshop';
@@ -202,6 +203,7 @@ export default async function OrdersPage({
           </form>
         </header>
         {await PaymentAlerts()}
+        {await EmailStatus()}
         {!folio &&
           (await (params.vista === 'analiticas' ? Analytics({ params }) : Desk({ params })).catch(() => (
             <p role="alert">

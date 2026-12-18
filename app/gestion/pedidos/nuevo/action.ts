@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { authorizedAdmin } from '../../auth';
 import { database } from '../../../db';
+import { scheduleEmailDelivery } from '../../../transactional-email';
 import { variants } from '../../../lamparas';
 import catalog from '../../../colores.json';
 
@@ -54,6 +55,7 @@ export async function createManual(form: FormData): Promise<string | { id: strin
       [randomUUID(),data.key,hash,data.name,data.instagram.replace(/^@/,'').toLowerCase(),data.email || null,data.phone || null,
        model ? JSON.stringify(model) : null,size || null,JSON.stringify(tones),tones.length===1?'solid':'vertical-stripes',price,freight,received]);
     if (!result.rows.length) return 'Este formulario ya se usó. Revisa la lista de pedidos.';
+    scheduleEmailDelivery();
     return { id: result.rows[0].id, folio: 'FF-' + result.rows[0].order_number };
   } catch { return 'No pudimos guardar el pedido. Vuelve a intentarlo.'; }
 

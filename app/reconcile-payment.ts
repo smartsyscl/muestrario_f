@@ -2,6 +2,7 @@ import { paymentStageSql } from './payment-stage';
 import { z } from 'zod';
 import { database } from './db';
 import { mpEnabled, mpMode, isOrderId, validCheckoutUrl, mpRequest, orderPayment } from './mercadopago';
+import { scheduleEmailDelivery } from './transactional-email';
 
 export async function reconcilePayment(id: string, expectedCheckout?: string, origin: 'webhook' | 'consulta' = 'consulta') {
   if (!mpEnabled() || (!isOrderId(id) && !/^\d{1,24}$/.test(id))) return 422;
@@ -43,6 +44,7 @@ export async function reconcilePayment(id: string, expectedCheckout?: string, or
       if (applied) await client.query('UPDATE public.mp_payments SET applied=true WHERE payment_id=$1',[id]);
     }
     await client.query('COMMIT');
+    if (applied) scheduleEmailDelivery();
     if (origin === 'webhook' || applied) {
       console.info('MP resultado de abono', { origin, id, status: payment.status, applied });
     }

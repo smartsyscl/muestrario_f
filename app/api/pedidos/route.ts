@@ -6,6 +6,7 @@ import { communesFor, deliveryFee, regions, shippingEnabled } from '../../delive
 import { mpEnabled } from '../../mercadopago';
 import { variants } from '../../lamparas';
 import { allowRequest } from '../../request-limit';
+import { scheduleEmailDelivery } from '../../transactional-email';
 
 export const runtime = 'nodejs';
 
@@ -104,6 +105,7 @@ export async function POST(request: Request) {
       [randomUUID(), key.data, hash, name, email, phone, JSON.stringify(tones), pattern, variant ? JSON.stringify(variant) : null, requestedSize ?? null, instagram?.replace(/^@/, "").toLowerCase() ?? null, delivery ? JSON.stringify({ ...delivery, fee: delivery.method === "shipping" ? deliveryFee : 0 }) : null, checkout ? 'quote_ready' : 'quote_requested', checkout ? variant!.price : null, checkout ? (delivery!.method==='shipping' ? deliveryFee : 0) : null]
     );
     if (!order) return response({ error: 'Este intento ya se usó con otro pedido.' }, 409);
+    scheduleEmailDelivery();
     return response({ orderId: order.id, reference: `FF-${order.order_number}`, status: order.status, checkout: checkout && order.status==='quote_ready' }, 200);
   } catch {
     console.error('No se pudo guardar la solicitud de cotización.');

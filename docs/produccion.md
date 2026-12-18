@@ -46,6 +46,33 @@ configuración privada en Vercel. No guardar credenciales en Git ni enviarlas po
     saldo. Si falla, desactivar `MP_PRODUCTION_ENABLED`, redesplegar y conciliar
     cualquier operación abierta antes de reintentar.
 
+## Correos transaccionales
+
+La migración 010 crea una cola y un disparador que registra los mensajes junto
+con el cambio del pedido. Se notifican recepción, cotización confirmada, abono,
+inicio de fabricación, listo, entrega y reprogramación. Los pedidos sin correo
+no reciben mensajes. No se envían mensajes por pedidos históricos al migrar.
+
+1. Crear una cuenta en Resend y verificar el dominio remitente mediante sus
+   registros DNS. Configurar `RESEND_API_KEY` con permiso de envío y
+   `EMAIL_FROM` con una dirección del dominio verificado.
+2. Configurar `CRON_SECRET` con un secreto aleatorio de al menos 32 caracteres
+   y aplicar la migración 010 con permisos de lectura y escritura para la
+   aplicación. Mantener bases separadas por entorno.
+3. Configurar `EMAIL_SEND_AFTER` con la fecha UTC de inicio en formato ISO para
+   excluir mensajes anteriores a la activación. En Preview configurar
+   `EMAIL_TEST_TO` con un buzón propio antes de activar
+   `TRANSACTIONAL_EMAIL_ENABLED=true`. Los mensajes de Preview se redirigen a ese
+   buzón. En Production habilitar únicamente tras comprobar la entrega.
+4. La aplicación intenta enviar después de guardar cada cambio. La tarea diaria
+   de Vercel recupera pendientes. Para reintentos más rápidos configurar un
+   programador autorizado que invoque el endpoint con `Authorization: Bearer
+   <CRON_SECRET>`. Revisar los límites del plan de Vercel.
+5. Revisar `transactional_emails` donde `needs_review=true` y los registros de
+   entrega de Resend. Si hubo un timeout, comprobar en Resend antes de reenviar.
+   Las claves de idempotencia del proveedor duran 24 horas. Definir retención
+   de destinatarios y acceso a la cola según las necesidades del taller.
+
 ## Consultas y recuperación
 
 Revisar alertas en el panel y el registro de Mercado Pago. Conservar pedidos,

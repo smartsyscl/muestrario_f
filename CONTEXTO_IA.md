@@ -16,6 +16,13 @@ Tienda chilena de lámparas personalizadas y panel privado de un taller. El clie
 
 ## Punto exacto de reanudación
 
+### Correos transaccionales
+
+Se preparó una cola en PostgreSQL con eventos del pedido, envío por Resend,
+reintentos y revisión manual de envíos inciertos. La migración 010 y las
+variables privadas se configuran por entorno. Ver `docs/produccion.md`.
+Pendiente verificar dominio remitente, buzón de prueba y entrega real.
+
 ### Preparación de producción
 
 Se preparó una activación explícita de Mercado Pago para Production, con

@@ -8,6 +8,7 @@ import { z } from 'zod';
 import catalog from '../../colores.json';
 import { todaySql, labels } from './workshop';
 import { database } from '../../db';
+import { scheduleEmailDelivery } from '../../transactional-email';
 import { authorizedAdmin, endAdminSession, startAdminSession } from '../auth';
 
 const money = z
@@ -37,6 +38,7 @@ export async function confirmOrder(form: FormData) {
       [id.data, item.data, shipping.data]
     );
     updated = result.rowCount === 1;
+    if (updated) scheduleEmailDelivery();
   } catch {
     console.error('No se pudo confirmar el total del pedido.');
     redirect(`${path}&resultado=error`);
@@ -192,6 +194,7 @@ export async function updateWorkshop(form: FormData) {
       ]
     );
     changed = result.rowCount === 1;
+    if (changed) scheduleEmailDelivery();
   } catch {
     redirect(path + 'error');
   }
