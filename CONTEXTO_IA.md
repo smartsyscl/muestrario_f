@@ -16,6 +16,10 @@ Tienda chilena de lámparas personalizadas y panel privado de un taller. El clie
 
 ## Punto exacto de reanudación
 
+El resumen de escritorio usa dos columnas de altura natural y una franja compacta
+para cotizaciones. Se redujo el texto repetido en alertas de fabricación.
+Pendiente revisar visualmente el ajuste en escritorio.
+
 ### Hito de interfaz del taller
 
 Se añadió navegación a Analíticas, navegación inferior para pantallas pequeñas,

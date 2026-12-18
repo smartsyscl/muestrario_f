@@ -471,7 +471,7 @@ export async function Desk({ params }: { params: Params }) {
             r.due! < today
               ? 'Entrega vencida · ' + displayDate(r.due!)
               : r.state === 'queued'
-                ? 'Abono recibido · Iniciar fabricación'
+                ? 'Iniciar fabricación ›'
               : r.state === 'making' && r.due! <= offsetDate(today, 1)
                 ? 'Entrega próxima en fabricación · ' + displayDate(r.due!)
                 : 'Cierra el cambio de colores · ' + displayDate(r.cutoff!)

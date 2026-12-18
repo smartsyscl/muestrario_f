@@ -433,6 +433,47 @@ body:has(.work-desk) {
     scroll-margin-bottom: 6rem;
   }
 }
+
+/* Keep the inbox compact and let each overview card use its natural height. */
+.work-summary {
+  align-items: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.work-summary .quote-inbox {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: .85rem;
+  padding: .75rem 1rem;
+  background: #f5e7ec;
+  color: #482c32;
+  border-color: #e5d0d9;
+}
+.work-summary .inbox-number {
+  display: grid;
+  place-items: center;
+  min-width: 2.5rem;
+  height: 2.5rem;
+  padding: .25rem;
+  border-radius: .65rem;
+  background: #713353;
+  color: #fff;
+  font-size: 1.35rem;
+}
+.work-summary .quote-inbox small { color: #705a62; margin-top: .1rem; }
+.work-summary .inbox-chevron {
+  position: static;
+  margin-left: auto;
+  color: #713353;
+}
+.work-summary :is(.work-lead, .work-attention) {
+  width: 100%;
+  padding: 1rem 1.15rem;
+}
+@media (max-width: 740px) {
+  .work-summary { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 520px) {
   .work-summary {
     grid-template-columns: minmax(0, 1fr);
