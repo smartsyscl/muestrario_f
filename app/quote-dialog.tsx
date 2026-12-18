@@ -93,21 +93,33 @@ export default function QuoteDialog({ paymentsEnabled, sandbox, shippingAvailabl
       aria-labelledby="quote-title">
       {orderId ? (
         <section className="quote-confirmation">
-          <span className="quote-confirmation-mark" aria-hidden="true">✓</span>
-          <h2 ref={confirmationTitle} id="quote-title" tabIndex={-1}>{customReceipt ? 'Cotización recibida' : 'Pedido recibido'}</h2>
-          {payOrder ? <form ref={paymentForm} action="/api/mercadopago/checkout" method="post">
+          <div className="quote-confirmation-heading">
+            <span className="quote-confirmation-mark" aria-hidden="true">✓</span>
+            <div>
+              <p className="quote-confirmation-kicker">Solicitud guardada</p>
+              <h2 ref={confirmationTitle} id="quote-title" tabIndex={-1}>{customReceipt ? 'Cotización recibida' : 'Pedido recibido'}</h2>
+            </div>
+          </div>
+          <p className="quote-confirmation-copy">{payOrder
+            ? 'Tu selección está guardada. Continúa a Mercado Pago para confirmar el abono.'
+            : 'El taller revisará tu solicitud y te contactará para coordinar el abono.'}</p>
+          <div className="quote-ticket">
+            <div className="quote-swatches" aria-hidden="true">
+              {tones.map(tone => <span key={tone.codigo} style={{ backgroundColor: tone.hex }} />)}
+            </div>
+            <div className="quote-ticket-meta">
+              <div><p>{variant?.name ?? 'Lámpara a medida'}</p><strong className="quote-reference">{orderId}</strong></div>
+              <button type="button" className="btn quote-copy" onClick={copyReference}>Copiar folio</button>
+            </div>
+            <p className="quote-copy-status" role="status">{copyStatus}</p>
+          </div>
+          {payOrder && <form ref={paymentForm} action="/api/mercadopago/checkout" method="post">
             <input type="hidden" name="order" value={payOrder} />
             <input type="hidden" name="key" value={attempt.current?.key} />
             <button className="btn quote-button">Pagar abono en Mercado Pago{sandbox ? ' · Prueba' : ''}</button>
-          </form> : <p>Te contactaremos para confirmar el total con despacho y coordinar el abono.</p>}
-          <div className="quote-ticket">
-            <p>Número de pedido</p>
-            <strong className="quote-reference">{orderId}</strong>
-            <button type="button" className="btn" onClick={copyReference}>Copiar número</button>
-            <p className="quote-copy-status" role="status">{copyStatus}</p>
-          </div>
+          </form>}
           <div>
-            <button type="button" className="btn quote-button" onClick={() => {
+            <button type="button" className={payOrder ? 'btn quote-return' : 'btn quote-button'} onClick={() => {
               dialog.current?.close();
               setOrderId('');
               setCopyStatus('');
@@ -126,6 +138,7 @@ export default function QuoteDialog({ paymentsEnabled, sandbox, shippingAvailabl
             </header>
             <div className="quote-layout">
               <section className="quote-summary" aria-labelledby="quote-summary-title">
+                <p className="checkout-eyebrow">Tu selección</p>
                 <div className="quote-swatches" aria-hidden="true">
                   {tones.map(tone => <span key={tone.codigo} style={{ backgroundColor: tone.hex }} />)}
                 </div>
@@ -151,7 +164,10 @@ export default function QuoteDialog({ paymentsEnabled, sandbox, shippingAvailabl
                 </div>
               </section>
               <form className="quote-form" onSubmit={send}>
-                <h3>Datos de contacto</h3>
+                <div className="checkout-form-heading">
+                  <h3>Datos de contacto</h3>
+                  <p>Usaremos estos datos para coordinar tu pedido.</p>
+                </div>
                 {variantId === 'custom' && (
                   <label>Modelo y medidas aproximadas
                     <textarea name="size" maxLength={300} required />

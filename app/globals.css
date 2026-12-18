@@ -986,9 +986,43 @@ body:has(.preview-dialog[open]) {
 
 .quote-confirmation {
   display: grid;
-  gap: 12px;
+  gap: 16px;
   padding-block: clamp(20px, 5vw, 32px);
 }
+
+.quote-confirmation-heading, .quote-ticket-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.quote-confirmation-kicker {
+  color: #713353;
+  font-size: .8rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.quote-confirmation-copy {
+  color: #624e52;
+  line-height: 1.55;
+}
+.quote-confirmation .quote-ticket {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  background: #f5ebe6;
+  border: 1px solid #e3d6d0;
+}
+.quote-ticket .quote-swatches { height: 28px; margin: 0; }
+.quote-ticket-meta { justify-content: space-between; flex-wrap: wrap; }
+.quote-ticket-meta p { color: #624e52; font-size: .875rem; }
+.quote-copy, .quote-return {
+  min-height: 44px;
+  border: 1px solid #a98b91;
+  background: transparent;
+  color: #593448;
+}
+.quote-confirmation .quote-button { width: 100%; justify-content: center; }
+.quote-confirmation .quote-return { width: 100%; justify-content: center; }
 
 .quote-confirmation-mark {
   display: grid;
@@ -1108,6 +1142,9 @@ body:has(.preview-dialog[open]) {
 }
 .quote-summary .quote-swatches { height: clamp(2rem, 5vw, 4rem); border-radius: .4rem; }
 .quote-summary .quote-model { font-size: 1.45rem; letter-spacing: -.035em; }
+.checkout-eyebrow { color: #713353; font-size: .8rem; font-weight: 700; }
+.checkout-form-heading p { color: #66544d; font-size: .9rem; margin-top: .2rem; }
+.quote-content .quote-form { padding: clamp(12px, 2vw, 20px); border: 1px solid #e3d6d0; border-radius: 14px; background: #fffcf9; }
 .checkout-deposit { display: grid; margin-top: .6rem; color: #68364b; }
 .checkout-deposit strong { font-size: clamp(1.65rem, 3vw, 2.4rem); line-height: 1.15; letter-spacing: -.04em; }
 .checkout-details { display: grid; gap: .5rem; margin-top: .75rem; }

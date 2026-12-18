@@ -16,6 +16,18 @@ Tienda chilena de lámparas personalizadas y panel privado de un taller. El clie
 
 ## Punto exacto de reanudación
 
+### Pantallas de confirmación para clientes
+
+Se renovó el retorno de Mercado Pago con identidad del taller, ilustración
+decorativa, estado visible, folio, importe y próximos pasos. Se contemplan
+confirmación, rechazo, revisión y verificación pendiente. El reintento conserva
+la validación del servidor. La confirmación de solicitud muestra los tonos
+elegidos y permite copiar el folio.
+
+TypeScript y compilación con webpack correctos. El flujo completo y la apariencia
+en iPhone quedan pendientes de revisión en Preview. No se requieren migraciones
+para este ajuste visual ni se realizaron cobros reales.
+
 ### Diseño visual de correos
 
 El propietario confirmó que la entrega por Resend funciona. Se incorporó el
