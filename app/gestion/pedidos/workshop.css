@@ -471,8 +471,66 @@ body:has(.work-desk) {
   width: 100%;
   padding: 1rem 1.15rem;
 }
+.work-summary .compact-orders a {
+  grid-template-columns: 1.35rem minmax(0, 1fr) auto;
+  gap: .65rem;
+  padding: .65rem .15rem;
+  border-radius: .4rem;
+}
+.compact-orders .sample-strip {
+  height: 1.8rem;
+  border-radius: .7rem .7rem .25rem .25rem;
+}
+.compact-orders .order-description { gap: .12rem; min-width: 0; }
+.compact-orders .order-description strong { font-size: .94rem; }
+.compact-orders .order-description small {
+  font-size: .78rem;
+  color: #705e58;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.work-summary .compact-orders .order-progress {
+  grid-column: auto;
+  display: grid;
+  justify-items: end;
+  text-align: right;
+  gap: .25rem;
+}
+.compact-status {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  font-size: .76rem;
+  font-weight: 650;
+  color: #60534e;
+  white-space: nowrap;
+}
+.compact-status i {
+  width: .55rem;
+  height: .55rem;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+.compact-status[data-stage="queued"], .compact-status[data-stage="ready"],
+.compact-status[data-stage="delivered"] { color: #286044; }
+.compact-status[data-stage="making"] { color: #884668; }
+.compact-status[data-stage="review"] { color: #855015; }
+.compact-status[data-stage="rejected"] { color: #a13548; }
+.compact-orders .order-alert { font-size: .73rem; font-weight: 550; color: #705e58; }
 @media (max-width: 740px) {
   .work-summary { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .work-summary .compact-orders a { grid-template-columns: 1.35rem minmax(0, 1fr); }
+  .work-summary .compact-orders .order-progress {
+    grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    text-align: left;
+  }
 }
 @media (max-width: 520px) {
   .work-summary {

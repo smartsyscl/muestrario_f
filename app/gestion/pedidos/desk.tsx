@@ -45,14 +45,16 @@ function PendingDeposits({ items }: { items: Row[] }) {
 function Orders({
   items,
   empty,
-  notice
+  notice,
+  compact = false
 }: {
   items: Row[];
   empty: string;
   notice?: (r: Row) => string;
+  compact?: boolean;
 }) {
   return items.length ? (
-    <ul className="work-list">
+    <ul className={compact ? 'work-list compact-orders' : 'work-list'}>
       {items.map((row) => (
         <li key={row.id}>
           <Link href={base + '?folio=' + row.id}>
@@ -63,14 +65,13 @@ function Orders({
             </span>
             <span className="order-description">
               <strong>{row.customer_name}</strong>
-              <small>{row.model}</small>
-              <small>
-                {row.ref}
-                {row.instagram && ' · @' + row.instagram}
-              </small>
+              <small>{compact ? row.ref + ' · ' + row.model : row.model}</small>
+              {!compact && <small>{row.ref}{row.instagram && ' · @' + row.instagram}</small>}
             </span>
             <span className="order-progress">
-              <StageBadge stage={row.state} />
+              {compact ? <span className="compact-status" data-stage={row.state}>
+                <i aria-hidden="true" />{labels[row.state] ?? row.state}
+              </span> : <StageBadge stage={row.state} />}
               {notice ? (
                 <small className="order-alert">{notice(row)}</small>
               ) : (
@@ -460,12 +461,13 @@ export async function Desk({ params }: { params: Params }) {
         <h2>
           {upcoming.inWeek ? 'Entregas de esta semana' : 'Próxima entrega'}
         </h2>
-        <Orders items={upcoming.items} empty="Aún no hay entregas agendadas." />
+          <Orders items={upcoming.items} compact empty="Aún no hay entregas agendadas." />
       </section>
       <section className="work-attention" data-pending={alerts.length > 0}>
         <h2>Requieren atención</h2>
         <Orders
           items={alerts}
+          compact
           empty="El taller está al día."
           notice={(r) =>
             r.due! < today

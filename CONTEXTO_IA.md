@@ -16,6 +16,9 @@ Tienda chilena de lámparas personalizadas y panel privado de un taller. El clie
 
 ## Punto exacto de reanudación
 
+Las filas del resumen muestran folio, modelo e indicador de estado compacto.
+Pendiente revisar su presentación en escritorio y móvil.
+
 El resumen de escritorio usa dos columnas de altura natural y una franja compacta
 para cotizaciones. Se redujo el texto repetido en alertas de fabricación.
 Pendiente revisar visualmente el ajuste en escritorio.
