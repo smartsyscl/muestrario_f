@@ -9,6 +9,7 @@ import { formatClp } from '../../lamparas';
 import { database } from '../../db';
 import { displayDate, offsetDate, monday, labels } from './workshop';
 import { z } from 'zod';
+import { WorkshopSnapshot } from './analytics';
 
 type Row = {
   id: string;
@@ -158,6 +159,7 @@ export type Params = {
   pagina?: string;
   estado?: string;
   mes?: string;
+  periodo?: string;
 };
 export async function Desk({ params }: { params: Params }) {
   const view = params.vista;
@@ -476,6 +478,7 @@ export async function Desk({ params }: { params: Params }) {
           }
         />
       </section>
+      {await WorkshopSnapshot()}
       <section className="work-recent">
         <h2>Pedidos recientes</h2>
         <OrderTable

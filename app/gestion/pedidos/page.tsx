@@ -16,6 +16,7 @@ export const metadata: Metadata = {
 import { mpEnabled } from '../../mercadopago';
 import { QuotePrice } from './quote-price';
 import { Desk, type Params } from './desk';
+import { Analytics } from './analytics';
 import { ProductionForm, type Production } from './production';
 import { StageTrail } from './stage';
 import { todaySql } from './workshop';
@@ -73,7 +74,7 @@ export default async function OrdersPage({
               F de Francisca
             </div>
             <div className={styles.content}>
-              <h1 id="access-heading">Acceso a cotizaciones</h1>
+              <h1 id="access-heading">Acceso al taller</h1>
               {!issue ? (
                 <>
                   <p className={styles.intro}>Ingresa a la agenda del taller para gestionar tus pedidos.</p>
@@ -150,7 +151,8 @@ export default async function OrdersPage({
           {[
             ['', 'Resumen'],
             ['pedidos', 'Pedidos'],
-            ['agenda', 'Agenda']
+            ['agenda', 'Agenda'],
+            ['analiticas', 'Analíticas']
           ].map(([key, label]) => (
             <Link
               key={label}
@@ -174,7 +176,9 @@ export default async function OrdersPage({
               >
                 <path
                   d={
-                    key === 'agenda'
+                    key === 'analiticas'
+                      ? 'M3 20h18 M6 16v-5 M12 16V5 M18 16V8'
+                      : key === 'agenda'
                       ? 'M4 6h16v15H4z M4 10h16 M8 3v5 M16 3v5 M8 14h2 M14 14h2'
                       : key === 'pedidos'
                         ? 'M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6 M9 12h5'
@@ -197,7 +201,7 @@ export default async function OrdersPage({
           </form>
         </header>
         {!folio &&
-          (await Desk({ params }).catch(() => (
+          (await (params.vista === 'analiticas' ? Analytics({ params }) : Desk({ params })).catch(() => (
             <p role="alert">
               No pudimos cargar la agenda. Revisa la conexión y la migración del
               taller.

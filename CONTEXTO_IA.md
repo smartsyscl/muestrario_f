@@ -16,6 +16,18 @@ Tienda chilena de lámparas personalizadas y panel privado de un taller. El clie
 
 ## Punto exacto de reanudación
 
+### Hito de interfaz del taller
+
+Se añadió navegación a Analíticas, navegación inferior para pantallas pequeñas,
+un resumen de producción y saldo activo, y reportes semanales y mensuales de
+cotizaciones, abonos, modelos y tonos. El login identifica el acceso al taller.
+Se conservan las acciones y reglas de pedidos existentes. Pendiente revisar
+visualmente en iPhone y escritorio el despliegue de `evolution`. La consulta de
+saldo muestra pedidos activos y los abonos del reporte corresponden al período.
+La comprobación de TypeScript terminó correctamente. La compilación local con
+Turbopack encontró una restricción de permisos de Windows; se comprobó también
+con webpack. No se verificaron datos reales ni el despliegue desde este entorno.
+
 El último cambio agregó filtros y estados de pago al resumen, listado y detalle, y bloqueó la reapertura del checkout durante una revisión. El usuario había cerrado un checkout sin pagar y veía «Esperando acreditación». Una orden abierta por sí sola no permite asegurar que hubo abandono.
 
 1. **Revisión visual de FF-18:** el dueño revisó los estados en desarrollo e informó que se ven bien y todo funciona. No detalló importes ni fechas verificados. Antes de iniciar fabricación, confirmar que siga pagado y «Por iniciar», con abono de **$87.495 CLP**, una sola acreditación, saldo y fecha de entrega correctos. Si el pedido ya cambió, evitar repetir acciones.

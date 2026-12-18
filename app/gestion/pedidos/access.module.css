@@ -148,10 +148,13 @@
 }
 
 @media (max-width: 720px) {
+  .page { padding: 1rem; }
   .panel { grid-template-columns: 1fr; max-width: 31rem; }
-  .entry { gap: 1.65rem; }
+  .entry { gap: 1.65rem; padding: 1.4rem; }
   .content { padding: 0; width: 100%; }
-  .studio { min-height: 6rem; }
+  .content h1 { font-size: 2.2rem; }
+  .intro { margin-block: .7rem 1.4rem; }
+  .studio { min-height: 5rem; }
   .pendant { width: 6.5rem; left: 18%; top: 18%; }
   .pendant + .pendant { width: 3.5rem; left: 64%; top: 8%; }
 }
