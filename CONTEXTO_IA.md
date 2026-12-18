@@ -18,6 +18,10 @@ Tienda chilena de lámparas personalizadas y panel privado de un taller. El clie
 
 ### Comunicación con clientes y avisos del taller
 
+Se ajustó la casilla de avisos para evitar que los estilos de campos de texto
+la expandan. El formulario queda limitado a 32 rem y la etiqueta conserva un
+área táctil de 44 px.
+
 La sección de vista previa se retiró del panel. El diagnóstico aparece cuando
 hay demoras o revisión. Cada pedido permite corregir el correo y escribir un
 mensaje manual autenticado. La corrección revoca sesiones y códigos de saldo;

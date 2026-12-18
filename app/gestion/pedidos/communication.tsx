@@ -36,11 +36,11 @@ export async function WorkshopNotifications() {
     settings = result.rows[0];
   } catch { return null; }
   if (!settings) return null;
-  return <details className="analytics-card">
+  return <details className="analytics-card workshop-notifications">
     <summary>Avisos de nuevos pedidos · {settings.enabled ? 'Activos' : 'Desactivados'}</summary>
     <form action={updateWorkshopNotifications} className="quote-form">
       <label>Correo del taller<input type="email" name="email" defaultValue={settings.recipient ?? ''} placeholder="pedidos@fdefrancisca.cl" maxLength={254} /></label>
-      <label><input type="checkbox" name="enabled" defaultChecked={settings.enabled} /> Avisar cuando ingrese un pedido web</label>
+      <label className="notification-toggle"><input type="checkbox" name="enabled" defaultChecked={settings.enabled} /> <span>Avisar cuando ingrese un pedido web</span></label>
       {!customerDeliveryEnabled() && <p>Preview redirige los avisos al buzón de prueba.</p>}
       <button className="btn" type="submit">Guardar avisos</button>
     </form>
