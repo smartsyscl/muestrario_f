@@ -2,7 +2,8 @@ import { database } from '../../db';
 import { retryEmailQueue } from './actions';
 import { emailAssetOrigin } from '../../email-design';
 import { EmailPreview } from './email-preview';
-import { emailContentV5, orderEmailV5 } from '../../email-v5';
+import { emailContentV5 } from '../../email-v5';
+import { orderEmailV6 } from '../../email-v6';
 
 const results: Record<string, string> = {
   config: 'Revisa la configuración de correo en Vercel.',
@@ -20,11 +21,11 @@ const examples = ['received', 'quote', 'deposit', 'making', 'ready', 'balance', 
     folio: '25', item: 44990, shipping: 6000, total: 50990, deposit_due: 22495,
     deposit: 22495, balance: template === 'balance' || template === 'delivered' ? 0 : 28495,
     balance_received: template === 'balance' || template === 'delivered' ? 28495 : 0,
-    delivery: '2027-01-15'
+    delivery: '2027-01-15', payment_token: '00000000-0000-4000-8000-000000000001'
   };
   return {
     label: emailContentV5(template, data).title,
-    html: orderEmailV5(template, data, emailAssetOrigin()).html
+    html: orderEmailV6(template, data, emailAssetOrigin()).html
   };
 });
 

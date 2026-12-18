@@ -75,6 +75,20 @@ no reciben mensajes. No se envían mensajes por pedidos históricos al migrar.
 
 ### Diseño de los correos
 
+### Pago del saldo
+
+Aplicar 015 después de 014 en cada base, tras desplegar el código compatible.
+El correo de pedido listo incluye un enlace privado al sitio del taller. Allí
+el cliente confirma el importe y continúa a Checkout Pro. La confirmación del
+servidor registra el saldo y habilita la entrega. Un pedido listo anterior
+puede recibir el enlace desde el panel.
+
+No registrar un saldo manual si existe un intento en línea activo. Consultar
+Mercado Pago desde el detalle del pedido para recuperar notificaciones perdidas.
+Los estados en revisión requieren conciliación con el proveedor. Mantener
+separadas las credenciales y bases de pruebas y producción. La opción de pago
+total inicial permanece deshabilitada.
+
 V5 adapta el contenido al evento. La cotización incluye el total y el primer
 abono. Al quedar listo, se solicita el saldo pendiente si es mayor que cero.
 El taller coordina el medio de pago y registra la recepción en el panel.

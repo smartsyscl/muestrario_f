@@ -16,6 +16,24 @@ Tienda chilena de lámparas personalizadas y panel privado de un taller. El clie
 
 ## Punto exacto de reanudación
 
+### Cobro del saldo con Mercado Pago
+
+El primer abono mantiene su flujo actual. Al marcar listo, se crea un enlace
+con token aleatorio para el saldo y el correo V6 incluye el botón de pago.
+Cada intento de saldo tiene su propia order e identificador de idempotencia.
+La conciliación verifica vendedor, moneda, importe y estado antes de registrar
+el pago. La entrega queda bloqueada mientras exista deuda o revisión.
+
+Para pedidos que ya estaban listos, usar «Enviar enlace de saldo» en el panel.
+Los ajustes invalidan enlaces anteriores cuando no hay intentos activos.
+El registro manual sigue disponible antes de iniciar un intento en línea.
+La modalidad de pago total queda prevista en el modelo y aún no se ofrece.
+
+Tras desplegar el código, aplicar 015 en Neon Preview después de 014.
+Verificadas migraciones 001–015 en PostgreSQL en memoria, pruebas locales y
+compilación. Falta validar el segundo pago real de prueba en sandbox,
+webhook, rechazo y retorno. No se realizaron cobros ni migraciones en Neon.
+
 ### Correos por etapa y saldo final
 
 V5 usa Archivo, con alternativa Arial cuando el cliente no admite fuentes

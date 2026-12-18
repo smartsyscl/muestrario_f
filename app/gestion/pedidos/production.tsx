@@ -1,4 +1,4 @@
-import { updateWorkshop, verifyOperation } from './actions';
+import { sendBalanceLink, updateWorkshop, verifyOperation } from './actions';
 import { displayDate, labels } from './workshop';
 import { SaveButton } from './save-button';
 import { formatClp } from '../../lamparas';
@@ -22,6 +22,8 @@ export type Production = {
   deposit_clp: number | null;
   adjustment_clp: number;
   balance_received: number;
+  balance_payment_status?: string | null;
+  balance_attempt_active?: boolean;
   tones: { codigo: string; nombre: string; hex: string }[];
   history: {
     at: string;
@@ -269,11 +271,22 @@ export function ProductionForm({
             {balance > 0 && <p>Al marcarlo listo, el correo solicitará el segundo pago de {formatClp.format(balance)} para coordinar la entrega.</p>}
             {button('ready', 'Marcar listo para entregar')}
           </>}
-          {stage === 'ready' && balance > 0 && <p role="status">
-            Saldo pendiente de {formatClp.format(balance)}. Registra su recepción cuando se confirme el pago.
+          {stage === 'ready' && balance > 0 && <>
+            <p role="status">Saldo pendiente de {formatClp.format(balance)}.</p>
+            {o.balance_payment_status === 'pending' && <p>Mercado Pago está verificando el pago.</p>}
+            {o.balance_attempt_active && <p>Hay un intento de pago en Mercado Pago. Verifica su estado antes de registrar un pago manual.</p>}
+            {!['pending','review'].includes(o.balance_payment_status ?? '') && <form action={sendBalanceLink}>
+              <input type="hidden" name="id" value={o.id} />
+              <SaveButton className="btn">Enviar enlace de saldo</SaveButton>
+            </form>}
+          </>}
+          {o.balance_payment_status === 'review' && <p role="alert">
+            El pago de saldo requiere revisión en Mercado Pago. La entrega está bloqueada.
           </p>}
-          {stage === 'ready' && button('delivered', 'Confirmar entrega')}
-          {balance > 0 &&
+          {stage === 'ready' && balance <= 0 && !['pending','review'].includes(o.balance_payment_status ?? '') &&
+            button('delivered', 'Confirmar entrega')}
+          {stage === 'ready' && balance > 0 && <p>La entrega se habilitará cuando el saldo esté pagado.</p>}
+          {balance > 0 && !o.balance_attempt_active && !['pending','review'].includes(o.balance_payment_status ?? '') &&
             button(
               'balance',
               'Confirmar recepción del saldo de ' + formatClp.format(balance)

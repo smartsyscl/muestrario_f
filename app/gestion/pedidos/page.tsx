@@ -24,6 +24,7 @@ import { StageTrail } from './stage';
 import { todaySql } from './workshop';
 import Link from 'next/link';
 import './workshop.css';
+import { refreshOrderBalance } from '../../balance-payments';
 import styles from './access.module.css';
 
 type Order = Production & {
@@ -115,11 +116,19 @@ export default async function OrdersPage({
   if (id.success) {
     try {
       await refreshDeposit(id.data);
+      await refreshOrderBalance(id.data);
       const result = await database().query<Order>(
         `SELECT ${paymentStageSql} AS state, id, customer_name, customer_email, customer_phone,
                 to_jsonb(orders)->>'production_started_on' AS started, deposited_on::text AS paid,
                 EXISTS (SELECT 1 FROM public.deposit_checkouts c WHERE c.order_id=orders.id AND c.checkout_url IS NOT NULL) AS online,
-                delivery, deposit_on_item, lamp_variant, requested_size, tones, status, item_clp, shipping_clp, order_number, instagram, revision, history, production_stage, deposit_clp, adjustment_clp, balance_received, delivery_date::text AS due, color_deadline::text AS cutoff, ${todaySql}::text AS today
+                delivery, deposit_on_item, lamp_variant, requested_size, tones, status, item_clp, shipping_clp, order_number, instagram, revision, history, production_stage, deposit_clp, adjustment_clp, balance_received, delivery_date::text AS due, color_deadline::text AS cutoff, ${todaySql}::text AS today,
+                CASE WHEN EXISTS (SELECT 1 FROM public.order_payment_alerts x
+                  JOIN public.order_payment_attempts a ON a.id=x.attempt_id JOIN public.order_payment_intents i ON i.id=a.intent_id
+                  WHERE i.order_id=orders.id AND x.reviewed_at IS NULL) THEN 'review'
+                  ELSE (SELECT status FROM public.order_payment_intents i WHERE i.order_id=orders.id AND i.purpose='balance'
+                  ORDER BY created_at DESC,id DESC LIMIT 1) END AS balance_payment_status,
+                EXISTS (SELECT 1 FROM public.order_payment_intents i JOIN public.order_payment_attempts a ON a.intent_id=i.id
+                  WHERE i.order_id=orders.id AND a.status IN ('creating','created','pending','review')) AS balance_attempt_active
          FROM public.orders WHERE id = $1`,
         [id.data]
       );

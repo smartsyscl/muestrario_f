@@ -167,14 +167,18 @@ export async function updateWorkshop(form: FormData) {
         redirect(path + 'datos');
       assignment = 'adjustment_clp=adjustment_clp+$3::text::integer';
       condition =
-        "production_stage IN ('queued','making','ready') AND item_clp+shipping_clp+adjustment_clp+$3::text::integer BETWEEN deposit_clp+balance_received AND 200000000";
+        `production_stage IN ('queued','making','ready') AND item_clp+shipping_clp+adjustment_clp+$3::text::integer BETWEEN deposit_clp+balance_received AND 200000000
+        AND NOT EXISTS (SELECT 1 FROM public.order_payment_intents i JOIN public.order_payment_attempts a ON a.intent_id=i.id
+          WHERE i.order_id=orders.id AND a.status IN ('creating','created','pending','review'))`;
       event = 'Ajuste al saldo';
       break;
     case 'balance':
       assignment =
         'balance_received=item_clp+shipping_clp+adjustment_clp-deposit_clp';
       condition =
-        'deposit_clp IS NOT NULL AND item_clp+shipping_clp+adjustment_clp>deposit_clp+balance_received';
+        `deposit_clp IS NOT NULL AND item_clp+shipping_clp+adjustment_clp>deposit_clp+balance_received
+        AND NOT EXISTS (SELECT 1 FROM public.order_payment_intents i JOIN public.order_payment_attempts a ON a.intent_id=i.id
+          WHERE i.order_id=orders.id AND a.status IN ('creating','created','pending','review'))`;
       event = 'Saldo recibido';
       break;
     case 'ready':
@@ -184,7 +188,8 @@ export async function updateWorkshop(form: FormData) {
       condition =
         action === 'ready'
           ? "production_stage='making'"
-          : "production_stage='ready'";
+          : `production_stage='ready' AND item_clp+shipping_clp+adjustment_clp<=coalesce(deposit_clp,0)+balance_received
+             AND NOT EXISTS (SELECT 1 FROM public.order_payment_intents i WHERE i.order_id=orders.id AND i.status IN ('pending','review'))`;
       event = labels[action];
       break;
     default:
@@ -211,6 +216,30 @@ export async function updateWorkshop(form: FormData) {
     redirect(path + 'error');
   }
   redirect(path + (changed ? 'actualizado' : 'conflicto'));
+}
+
+export async function sendBalanceLink(form: FormData) {
+  if (!(await authorizedAdmin())) redirect('/gestion/pedidos');
+  const id = z.uuidv4().safeParse(form.get('id'));
+  if (!id.success) redirect('/gestion/pedidos');
+  const path = '/gestion/pedidos?folio=' + id.data + '&resultado=';
+  if (!mpEnabled()) redirect(path + 'conflicto');
+  let sent = false;
+  try {
+    const result = await database().query(`WITH link AS MATERIALIZED (
+      SELECT public.issue_balance_intent($1::uuid) AS token
+    ) INSERT INTO public.transactional_emails(order_id,event_key,recipient,template,data)
+      SELECT o.id,o.id::text || ':balance-link-' || gen_random_uuid()::text,o.customer_email,'ready',
+        jsonb_build_object('folio',o.order_number,'delivery',o.delivery_date,'payment_token',link.token,
+          'item',o.item_clp,'shipping',o.shipping_clp,'deposit',o.deposit_clp,
+          'balance',o.item_clp+o.shipping_clp+o.adjustment_clp-coalesce(o.deposit_clp,0)-o.balance_received)
+      FROM public.orders o CROSS JOIN link WHERE o.id=$1 AND link.token IS NOT NULL
+        AND o.customer_email IS NOT NULL AND btrim(o.customer_email) <> ''
+      RETURNING id`, [id.data]);
+    sent = result.rowCount === 1;
+    if (sent) scheduleEmailDelivery();
+  } catch { console.error('No se pudo preparar el enlace de saldo.'); }
+  redirect(path + (sent ? 'actualizado' : 'conflicto'));
 }
 
 export async function completeContact(form: FormData) {

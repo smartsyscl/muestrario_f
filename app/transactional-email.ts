@@ -4,6 +4,7 @@ import { formatClp } from './lamparas';
 import { emailAssetOrigin, orderEmailHtml, orderEmailHtmlV3, orderEmailHtmlV4 } from './email-design';
 import { emailTemplates } from './email-content';
 import { orderEmailV5, type EmailData } from './email-v5';
+import { orderEmailV6 } from './email-v6';
 
 
 
@@ -25,6 +26,7 @@ function emailConfiguration() {
 }
 
 function message(row: EmailRow) {
+  if (row.template_version === 6) return orderEmailV6(row.template, row.data, emailAssetOrigin());
   if (row.template_version === 5) return orderEmailV5(row.template, row.data, emailAssetOrigin());
   const [title, body] = emailTemplates[row.template];
   const lines = ['F de Francisca', title, 'Pedido FF-' + row.data.folio, '', body];
