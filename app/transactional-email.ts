@@ -1,7 +1,7 @@
 import { after } from 'next/server';
 import { database } from './db';
 import { formatClp } from './lamparas';
-import { emailAssetOrigin, orderEmailHtml, orderEmailHtmlV3 } from './email-design';
+import { emailAssetOrigin, orderEmailHtml, orderEmailHtmlV3, orderEmailHtmlV4 } from './email-design';
 import { emailTemplates } from './email-content';
 
 
@@ -44,6 +44,10 @@ function message(row: EmailRow) {
     text: lines.join('\n'),
     ...(row.template_version === 2 ? { html: orderEmailHtml({ title, body, folio: row.data.folio, rows }) } : {}),
     ...(row.template_version === 3 ? { html: orderEmailHtmlV3(
+      { title, body, folio: row.data.folio, rows }, row.template,
+      emailAssetOrigin()
+    ) } : {}),
+    ...(row.template_version === 4 ? { html: orderEmailHtmlV4(
       { title, body, folio: row.data.folio, rows }, row.template,
       emailAssetOrigin()
     ) } : {})

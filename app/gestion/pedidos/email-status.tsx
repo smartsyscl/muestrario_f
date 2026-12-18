@@ -1,6 +1,6 @@
 import { database } from '../../db';
 import { retryEmailQueue } from './actions';
-import { emailAssetOrigin, orderEmailHtmlV3 } from '../../email-design';
+import { emailAssetOrigin, orderEmailHtmlV4 } from '../../email-design';
 import { EmailPreview } from './email-preview';
 import { emailTemplates } from '../../email-content';
 
@@ -17,7 +17,7 @@ const results: Record<string, string> = {
 
 const examples = Object.entries(emailTemplates).map(([template, [title, body]]) => ({
   label: title,
-  html: orderEmailHtmlV3({
+  html: orderEmailHtmlV4({
     title, body, folio: '25',
     rows: [
       { label: 'Lámpara', value: '$ 44.990 CLP' },

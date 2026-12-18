@@ -121,3 +121,12 @@ export function orderEmailHtmlV3(
   </table>
 </body></html>`;
 }
+
+// Preserve V3 for retries that already used its payload.
+export function orderEmailHtmlV4(
+  order: OrderEmail, template: string, assetOrigin: string
+) {
+  return orderEmailHtmlV3(order, template, assetOrigin)
+    .replace('/img/email-lamp.png', '/img/email-workshop-photo.jpg')
+    .replace('Ilustración de una lámpara del taller', 'Detalle de una lámpara tejida del taller');
+}

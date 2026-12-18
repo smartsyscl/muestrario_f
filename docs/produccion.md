@@ -75,6 +75,11 @@ no reciben mensajes. No se envían mensajes por pedidos históricos al migrar.
 
 ### Diseño de los correos
 
+La versión 4 usa la fotografía del taller en JPEG. Tras desplegar el código
+compatible, aplicar 013 después de 012. Solo los mensajes nuevos usan V4.
+Algunos clientes de correo bloquean las imágenes remotas hasta que el
+destinatario autoriza su descarga.
+
 El diseño V3 incluye el monograma y una ilustración alojados como PNG públicos,
 una línea de estado y el resumen del pedido. La ilustración es decorativa.
 Los clientes que bloquean imágenes seguirán mostrando el nombre del taller

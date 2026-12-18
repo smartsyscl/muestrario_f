@@ -16,6 +16,14 @@ Tienda chilena de lámparas personalizadas y panel privado de un taller. El clie
 
 ## Punto exacto de reanudación
 
+### Fotografía en correos
+
+Se incorporó la fotografía del propietario a la cabecera de los correos V4.
+Se usa un recorte JPEG público de 960 × 480 para compatibilidad con clientes
+de correo. La vista previa del panel usa V4. Tras desplegar, aplicar 013 en
+Neon Preview si 012 ya está aplicada. Los mensajes anteriores conservan su
+versión para mantener los reintentos idempotentes. Probar con un pedido nuevo.
+
 ### Fotografía de la pantalla de pago
 
 Se reemplazó la ilustración del retorno de pago por la fotografía entregada
