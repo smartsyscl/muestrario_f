@@ -3,13 +3,13 @@ import { database } from './db';
 import { formatClp } from './lamparas';
 import { emailAssetOrigin, orderEmailHtml, orderEmailHtmlV3, orderEmailHtmlV4 } from './email-design';
 import { emailTemplates } from './email-content';
+import { orderEmailV5, type EmailData } from './email-v5';
 
 
 
 type EmailRow = {
   id: string; recipient: string; template: string; attempts: number; template_version?: number;
-  data: { folio: string | number; delivery: string | null; item: number | null;
-    shipping: number | null; deposit: number | null; balance: number | null };
+  data: EmailData;
 };
 
 function emailConfiguration() {
@@ -25,6 +25,7 @@ function emailConfiguration() {
 }
 
 function message(row: EmailRow) {
+  if (row.template_version === 5) return orderEmailV5(row.template, row.data, emailAssetOrigin());
   const [title, body] = emailTemplates[row.template];
   const lines = ['F de Francisca', title, 'Pedido FF-' + row.data.folio, '', body];
   const money = (n: number) => formatClp.format(n) + ' CLP';

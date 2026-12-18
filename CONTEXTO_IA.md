@@ -16,6 +16,21 @@ Tienda chilena de lámparas personalizadas y panel privado de un taller. El clie
 
 ## Punto exacto de reanudación
 
+### Correos por etapa y saldo final
+
+V5 usa Archivo, con alternativa Arial cuando el cliente no admite fuentes
+remotas. Solicitud no muestra importes, cotización muestra total y primer
+abono, confirmación muestra abono y saldo, fabricación y reprogramación
+informan fechas, y listo solicita el saldo pendiente. Registrar el saldo en
+el panel genera una confirmación. La entrega no afirma que se pagó si hay deuda.
+
+Mercado Pago procesa el primer abono. El saldo final se coordina con el taller
+y se registra manualmente. La migración 014 activa V5 y amplía el evento de
+saldo. Aplicarla en Preview después de 013 y del despliegue compatible.
+Se verificaron 15 pruebas locales y las migraciones 001 a 014 con un flujo
+de siete eventos en PostgreSQL en memoria. Falta probar el correo real en
+Preview. No se aplicaron migraciones en Neon desde este entorno.
+
 ### Fotografía en correos
 
 Se incorporó la fotografía del propietario a la cabecera de los correos V4.

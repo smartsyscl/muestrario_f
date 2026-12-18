@@ -1,8 +1,8 @@
 import { database } from '../../db';
 import { retryEmailQueue } from './actions';
-import { emailAssetOrigin, orderEmailHtmlV4 } from '../../email-design';
+import { emailAssetOrigin } from '../../email-design';
 import { EmailPreview } from './email-preview';
-import { emailTemplates } from '../../email-content';
+import { emailContentV5, orderEmailV5 } from '../../email-v5';
 
 const results: Record<string, string> = {
   config: 'Revisa la configuración de correo en Vercel.',
@@ -15,19 +15,18 @@ const results: Record<string, string> = {
   error: 'No se pudo procesar la cola.',
 };
 
-const examples = Object.entries(emailTemplates).map(([template, [title, body]]) => ({
-  label: title,
-  html: orderEmailHtmlV4({
-    title, body, folio: '25',
-    rows: [
-      { label: 'Lámpara', value: '$ 44.990 CLP' },
-      { label: 'Despacho', value: '$ 6.000 CLP' },
-      { label: 'Abono', value: '$ 22.495 CLP' },
-      { label: 'Saldo', value: '$ 28.495 CLP' },
-      { label: 'Fecha de entrega', value: '15 de enero de 2027' }
-    ]
-  }, template, emailAssetOrigin())
-}));
+const examples = ['received', 'quote', 'deposit', 'making', 'ready', 'balance', 'delivered', 'schedule'].map(template => {
+  const data = {
+    folio: '25', item: 44990, shipping: 6000, total: 50990, deposit_due: 22495,
+    deposit: 22495, balance: template === 'balance' || template === 'delivered' ? 0 : 28495,
+    balance_received: template === 'balance' || template === 'delivered' ? 28495 : 0,
+    delivery: '2027-01-15'
+  };
+  return {
+    label: emailContentV5(template, data).title,
+    html: orderEmailV5(template, data, emailAssetOrigin()).html
+  };
+});
 
 export async function EmailStatus({ status }: { status?: string }) {
   if (process.env.TRANSACTIONAL_EMAIL_ENABLED !== 'true') return status ? <p role="status">{results.config}</p> : null;

@@ -11,6 +11,9 @@ const config: NextConfig = {
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' }
       ]
     }, {
+      source: '/fonts/archivo-latin.woff2',
+      headers: [{ key: 'Access-Control-Allow-Origin', value: '*' }]
+    }, {
       source: '/gestion/:path*',
       headers: [
         { key: 'Cache-Control', value: 'private, no-store' },

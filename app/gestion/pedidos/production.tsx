@@ -265,7 +265,13 @@ export function ProductionForm({
               {displayDate(o.cutoff!)} inclusive.
             </p>
           </details>
-          {stage === 'making' && button('ready', 'Marcar listo para entregar')}
+          {stage === 'making' && <>
+            {balance > 0 && <p>Al marcarlo listo, el correo solicitará el segundo pago de {formatClp.format(balance)} para coordinar la entrega.</p>}
+            {button('ready', 'Marcar listo para entregar')}
+          </>}
+          {stage === 'ready' && balance > 0 && <p role="status">
+            Saldo pendiente de {formatClp.format(balance)}. Registra su recepción cuando se confirme el pago.
+          </p>}
           {stage === 'ready' && button('delivered', 'Confirmar entrega')}
           {balance > 0 &&
             button(

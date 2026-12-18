@@ -75,6 +75,17 @@ no reciben mensajes. No se envían mensajes por pedidos históricos al migrar.
 
 ### Diseño de los correos
 
+V5 adapta el contenido al evento. La cotización incluye el total y el primer
+abono. Al quedar listo, se solicita el saldo pendiente si es mayor que cero.
+El taller coordina el medio de pago y registra la recepción en el panel.
+Ese registro genera una confirmación. Mercado Pago solo procesa el primer
+abono en el flujo actual. Archivo se carga desde el dominio del taller en
+clientes compatibles y usa Arial como alternativa.
+
+Tras desplegar el código compatible, aplicar 014 en Neon después de 013.
+Los mensajes anteriores conservan su versión para los reintentos. Revisar
+las vistas previas y probar un pedido completo en Preview.
+
 La versión 4 usa la fotografía del taller en JPEG. Tras desplegar el código
 compatible, aplicar 013 después de 012. Solo los mensajes nuevos usan V4.
 Algunos clientes de correo bloquean las imágenes remotas hasta que el
