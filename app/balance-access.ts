@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { database } from './db';
 import { codeDigest, equalDigest, newAccessCode, newAccessSession, sessionDigest } from './balance-access-crypto';
+import { customerDeliveryEnabled } from './email-policy';
 
 const validId = (value: string) => z.uuidv4().safeParse(value).success;
 const secret = () => {
@@ -31,6 +32,8 @@ export async function sendBalanceCode(token: string): Promise<string | null> {
   let recipient: string | undefined;
   try {
     await client.query('BEGIN');
+    await client.query(`SELECT o.id FROM public.orders o JOIN public.order_payment_intents i ON i.order_id=o.id
+      WHERE i.token=$1 FOR UPDATE OF o`, [token]);
     const { rows: [intent] } = await client.query(`SELECT i.id,o.customer_email FROM public.order_payment_intents i
       JOIN public.orders o ON o.id=i.order_id WHERE i.token=$1 AND i.purpose='balance'
       AND i.status IN ('open','pending','paid','review') FOR UPDATE OF i`, [token]);
@@ -39,8 +42,8 @@ export async function sendBalanceCode(token: string): Promise<string | null> {
     }
     const address: string = intent.customer_email.trim();
     recipient = address;
-    // Preview must never send authentication codes to an unintended inbox.
-    if (process.env.VERCEL_ENV !== 'production' &&
+    // Preview requires an explicit opt-in for real recipients.
+    if (!customerDeliveryEnabled() &&
         address.toLowerCase() !== process.env.EMAIL_TEST_TO?.trim().toLowerCase()) {
       await client.query('ROLLBACK'); return null;
     }
@@ -84,6 +87,8 @@ export async function verifyBalanceCode(token: string, challenge: string | undef
   const client = await database().connect();
   try {
     await client.query('BEGIN');
+    await client.query(`SELECT o.id FROM public.orders o JOIN public.order_payment_intents i ON i.order_id=o.id
+      WHERE i.token=$1 FOR UPDATE OF o`, [token]);
     const { rows: [row] } = await client.query(`SELECT c.id,c.code_digest,c.attempts,c.intent_id
       FROM public.balance_access_challenges c JOIN public.order_payment_intents i ON i.id=c.intent_id
       WHERE c.id=$1 AND i.token=$2 AND i.purpose='balance' AND c.consumed_at IS NULL

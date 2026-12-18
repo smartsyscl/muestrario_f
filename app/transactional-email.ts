@@ -5,12 +5,14 @@ import { emailAssetOrigin, orderEmailHtml, orderEmailHtmlV3, orderEmailHtmlV4 } 
 import { emailTemplates } from './email-content';
 import { orderEmailV5, type EmailData } from './email-v5';
 import { orderEmailV6 } from './email-v6';
+import { customerDeliveryEnabled, validEmail } from './email-policy';
+import { communicationEmail } from './communication-email';
 
 
 
 type EmailRow = {
   id: string; recipient: string; template: string; attempts: number; template_version?: number;
-  data: EmailData;
+  data: EmailData & { subject?: string; body?: string }; order_id: string;
 };
 
 function emailConfiguration() {
@@ -18,14 +20,16 @@ function emailConfiguration() {
       !process.env.RESEND_API_KEY || !process.env.EMAIL_FROM) return null;
   const start = process.env.EMAIL_SEND_AFTER;
   if (!start || !Number.isFinite(Date.parse(start))) return null;
-  const production = process.env.VERCEL_ENV === 'production';
-  // Preview sends only to a designated test inbox.
+  const production = customerDeliveryEnabled();
   const testTo = process.env.EMAIL_TEST_TO;
-  if (!production && (!testTo || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(testTo))) return null;
+  if (!production && !validEmail(testTo)) return null;
   return { key: process.env.RESEND_API_KEY, from: process.env.EMAIL_FROM, start, testTo: production ? undefined : testTo };
 }
 
 function message(row: EmailRow) {
+  if (row.template === 'custom' || row.template === 'workshop_new') {
+    return communicationEmail(row.template, row.data, row.order_id, emailAssetOrigin());
+  }
   if (row.template_version === 6) return orderEmailV6(row.template, row.data, emailAssetOrigin());
   if (row.template_version === 5) return orderEmailV5(row.template, row.data, emailAssetOrigin());
   const [title, body] = emailTemplates[row.template];

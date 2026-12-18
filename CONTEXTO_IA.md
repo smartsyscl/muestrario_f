@@ -16,6 +16,25 @@ Tienda chilena de lámparas personalizadas y panel privado de un taller. El clie
 
 ## Punto exacto de reanudación
 
+### Comunicación con clientes y avisos del taller
+
+La sección de vista previa se retiró del panel. El diagnóstico aparece cuando
+hay demoras o revisión. Cada pedido permite corregir el correo y escribir un
+mensaje manual autenticado. La corrección revoca sesiones y códigos de saldo;
+los mensajes sin intentar cambian de destinatario y los intentados quedan en
+revisión. Los ya enviados no se reenvían automáticamente.
+
+La migración 017 agrega avisos opcionales para pedidos web y configuración del
+destinatario en el panel. Los pedidos manuales no generan este aviso. El buzón
+debe existir o tener reenvío configurado con el proveedor de correo del dominio.
+
+Producción usa el destinatario real. Preview redirige a EMAIL_TEST_TO salvo
+que se configure explícitamente EMAIL_DELIVERY_MODE=customer. Antes de activar
+ese modo, revisar la cola y fijar EMAIL_SEND_AFTER a la hora UTC de inicio para
+evitar envíos históricos. El modo también habilita códigos de saldo al cliente.
+Aplicar 017 en Neon Preview antes de probar. Verificar con un pedido web nuevo,
+un correo manual y una corrección de destinatario. No cambiar master.
+
 ### Verificación de acceso al saldo
 
 El enlace de saldo ahora requiere un código de ocho dígitos enviado al correo

@@ -19,6 +19,7 @@ import { Desk, type Params } from './desk';
 import { Analytics } from './analytics';
 import { PaymentAlerts } from './payment-alerts';
 import { EmailStatus } from './email-status';
+import { CustomerCommunication, WorkshopNotifications } from './communication';
 import { ProductionForm, type Production } from './production';
 import { StageTrail } from './stage';
 import { todaySql } from './workshop';
@@ -47,6 +48,11 @@ type Order = Production & {
 };
 
 const messages: Record<string, string> = {
+  correo_invalido: 'Revisa el correo, el asunto y el mensaje.',
+  correo_guardado: 'Correo del cliente actualizado.',
+  correo_conflicto: 'No se pudo guardar. Revisa el pedido o espera a que termine un envío en curso.',
+  correo_encolado: 'Mensaje añadido a la cola de envío.',
+  avisos_guardados: 'Preferencias de avisos guardadas.',
   sinacreditar: 'Mercado Pago aún no confirmó esta operación para el pedido. Revisa el número del comprobante.',
   actualizado: 'Pedido actualizado.',
   conflicto:
@@ -213,6 +219,8 @@ export default async function OrdersPage({
         </header>
         {await PaymentAlerts()}
         {await EmailStatus({ status: params.correo })}
+        {!folio && await WorkshopNotifications()}
+        {message && <p role="status">{message}</p>}
         {!folio &&
           (await (params.vista === 'analiticas' ? Analytics({ params }) : Desk({ params })).catch(() => (
             <p role="alert">
@@ -289,6 +297,7 @@ export default async function OrdersPage({
                 ))}
               </ol>
             </section>
+            <CustomerCommunication id={order.id} email={order.customer_email} />
             <section className="management-card" aria-labelledby="total-title">
               <h2 id="total-title">
                 {total === null
@@ -297,7 +306,6 @@ export default async function OrdersPage({
                     ? 'Importe del pedido'
                     : order.online ? 'Resumen del pago' : 'Listo para cobrar'}
               </h2>
-              {message && <p role="status">{message}</p>}
               {total === null ? (
                 <QuotePrice
                   key={order.id}
