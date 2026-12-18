@@ -16,6 +16,18 @@ Tienda chilena de lámparas personalizadas y panel privado de un taller. El clie
 
 ## Punto exacto de reanudación
 
+### Diseño visual de correos
+
+El propietario confirmó que la entrega por Resend funciona. Se incorporó el
+diseño V3 con monograma, ilustración de lámpara, estado y resumen adaptable.
+El panel permite previsualizar los siete tipos de correo. La ilustración es
+decorativa y no representa la configuración exacta del pedido.
+
+Después de desplegar en Preview, verificar que 011 esté aplicada en Neon y
+ejecutar 012 una sola vez. Los mensajes existentes conservan su versión.
+Revisar un correo nuevo en el buzón de prueba, especialmente en iPhone.
+No se modificó producción.
+
 ### Correos transaccionales
 
 Se añadió una plantilla HTML adaptable con identidad del taller y resumen del

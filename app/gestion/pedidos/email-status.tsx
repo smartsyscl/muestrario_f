@@ -1,6 +1,8 @@
 import { database } from '../../db';
 import { retryEmailQueue } from './actions';
-import { orderEmailHtml } from '../../email-design';
+import { emailAssetOrigin, orderEmailHtmlV3 } from '../../email-design';
+import { EmailPreview } from './email-preview';
+import { emailTemplates } from '../../email-content';
 
 const results: Record<string, string> = {
   config: 'Revisa la configuración de correo en Vercel.',
@@ -13,18 +15,19 @@ const results: Record<string, string> = {
   error: 'No se pudo procesar la cola.',
 };
 
-const preview = orderEmailHtml({
-  title: 'Abono confirmado',
-  body: 'Tu abono quedó registrado y el pedido está en la agenda del taller.',
-  folio: '25',
-  rows: [
-    { label: 'Lámpara', value: '$ 44.990 CLP' },
-    { label: 'Despacho', value: '$ 6.000 CLP' },
-    { label: 'Abono', value: '$ 22.495 CLP' },
-    { label: 'Saldo', value: '$ 28.495 CLP' },
-    { label: 'Fecha de entrega', value: '15 de enero de 2027' }
-  ]
-});
+const examples = Object.entries(emailTemplates).map(([template, [title, body]]) => ({
+  label: title,
+  html: orderEmailHtmlV3({
+    title, body, folio: '25',
+    rows: [
+      { label: 'Lámpara', value: '$ 44.990 CLP' },
+      { label: 'Despacho', value: '$ 6.000 CLP' },
+      { label: 'Abono', value: '$ 22.495 CLP' },
+      { label: 'Saldo', value: '$ 28.495 CLP' },
+      { label: 'Fecha de entrega', value: '15 de enero de 2027' }
+    ]
+  }, template, emailAssetOrigin())
+}));
 
 export async function EmailStatus({ status }: { status?: string }) {
   if (process.env.TRANSACTIONAL_EMAIL_ENABLED !== 'true') return status ? <p role="status">{results.config}</p> : null;
@@ -49,8 +52,7 @@ export async function EmailStatus({ status }: { status?: string }) {
       </details>
       <details>
         <summary>Vista previa del correo</summary>
-        <iframe title="Ejemplo del correo de abono" srcDoc={preview} sandbox=""
-          style={{ width: '100%', height: 620, border: '1px solid #dfd1c9', borderRadius: 12 }} />
+        <EmailPreview examples={examples} />
       </details>
     </section>;
   } catch {

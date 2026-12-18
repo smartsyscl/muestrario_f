@@ -75,6 +75,16 @@ no reciben mensajes. No se envían mensajes por pedidos históricos al migrar.
 
 ### Diseño de los correos
 
+El diseño V3 incluye el monograma y una ilustración alojados como PNG públicos,
+una línea de estado y el resumen del pedido. La ilustración es decorativa.
+Los clientes que bloquean imágenes seguirán mostrando el nombre del taller
+y los datos del pedido. La vista previa permite elegir el tipo de correo.
+
+Tras desplegar el código compatible, aplicar 012 en Neon después de 011.
+La migración cambia la versión predeterminada para mensajes nuevos y conserva
+las versiones anteriores para los reintentos. En Preview verificar la entrega
+al buzón de prueba y que las imágenes públicas carguen desde el dominio dev.
+
 La vista previa está disponible en el panel, en Correos del taller. Para usar
 el diseño HTML en mensajes nuevos, aplicar la migración 011 después de la 010
 en la base de cada entorno. Los mensajes existentes conservan su formato

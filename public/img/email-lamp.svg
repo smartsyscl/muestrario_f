@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="380" viewBox="0 0 1040 380">
+  <defs>
+    <linearGradient id="wall" x2="1" y2="1">
+      <stop stop-color="#f7e6d9"/><stop offset=".55" stop-color="#edcfc9"/><stop offset="1" stop-color="#cfa5aa"/>
+    </linearGradient>
+    <linearGradient id="shade" x2="1" y2="0">
+      <stop stop-color="#a94d75"/><stop offset=".26" stop-color="#e88eb0"/><stop offset=".55" stop-color="#f8bbce"/><stop offset=".82" stop-color="#dc769d"/><stop offset="1" stop-color="#9a4469"/>
+    </linearGradient>
+    <linearGradient id="base" x2="1" y2="0">
+      <stop stop-color="#5c3942"/><stop offset=".45" stop-color="#a96972"/><stop offset="1" stop-color="#57343d"/>
+    </linearGradient>
+    <linearGradient id="plinth" x2="0" y2="1">
+      <stop stop-color="#b98580"/><stop offset="1" stop-color="#956862"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#fff4d5" stop-opacity=".8"/><stop offset="1" stop-color="#fff4d5" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="blur"><feGaussianBlur stdDeviation="12"/></filter>
+    <clipPath id="shadeClip"><path d="M430 55 Q520 39 610 55 L645 165 Q520 185 395 165 Z"/></clipPath>
+  </defs>
+  <path fill="url(#wall)" d="M0 0h1040v380H0z"/>
+  <path d="M0 260 Q520 244 1040 267 V380H0Z" fill="#d3a7a0"/>
+  <ellipse cx="520" cy="158" rx="265" ry="150" fill="url(#glow)"/>
+  <path d="M770 0h140L650 260H510Z" fill="#fff3e1" opacity=".13"/>
+  <ellipse cx="534" cy="316" rx="178" ry="17" fill="#70474a" opacity=".28" filter="url(#blur)"/>
+  <path d="M365 294 Q520 272 675 294 V329 Q520 352 365 329Z" fill="url(#plinth)"/>
+  <ellipse cx="520" cy="294" rx="155" ry="19" fill="#e1b5a7"/>
+  <ellipse cx="520" cy="290" rx="51" ry="8" fill="#875760" opacity=".5"/>
+  <path d="M489 279 Q497 267 507 260 L512 207 H528 L533 260 Q544 268 551 279 Q552 289 520 291 Q488 289 489 279Z" fill="url(#base)"/>
+  <path d="M516 159h8v56h-8z" fill="#70424a"/>
+  <path d="M430 55 Q520 39 610 55 L645 165 Q520 185 395 165Z" fill="url(#shade)"/>
+  <g clip-path="url(#shadeClip)" fill="none" stroke="#783a5c" stroke-opacity=".26" stroke-width="2">
+    <path d="M435 43l-30 138M446 43l-27 138M457 43l-23 138M468 43l-19 138M479 43l-15 138M490 43l-11 138M501 43l-7 138M512 43l-3 138M523 43l1 138M534 43l5 138M545 43l9 138M556 43l13 138M567 43l17 138M578 43l21 138M589 43l25 138M600 43l29 138"/>
+  </g>
+  <ellipse cx="520" cy="55" rx="90" ry="9" fill="#e8a2bc" stroke="#ad6685" stroke-width="2"/>
+  <path d="M395 165 Q520 185 645 165" fill="none" stroke="#934565" stroke-width="3"/>
+</svg>

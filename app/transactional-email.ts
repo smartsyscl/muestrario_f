@@ -1,17 +1,10 @@
 import { after } from 'next/server';
 import { database } from './db';
 import { formatClp } from './lamparas';
-import { orderEmailHtml } from './email-design';
+import { emailAssetOrigin, orderEmailHtml, orderEmailHtmlV3 } from './email-design';
+import { emailTemplates } from './email-content';
 
-const templates: Record<string, [string, string]> = {
-  received: ['Recibimos tu solicitud', 'El taller revisará tu pedido. Conserva tu folio para consultarlo.'],
-  quote: ['Tu cotización está lista', 'El taller confirmó el importe de tu pedido. Te contactaremos para coordinar el abono.'],
-  deposit: ['Abono confirmado', 'Tu abono quedó registrado y el pedido está en la agenda del taller.'],
-  making: ['Comenzó la fabricación', 'Estamos trabajando en tu lámpara.'],
-  ready: ['Tu lámpara está lista', 'El taller coordinará contigo la entrega y el saldo pendiente.'],
-  delivered: ['Pedido entregado', 'Gracias por elegir F de Francisca.'],
-  schedule: ['Nueva fecha de entrega', 'El taller actualizó la fecha de entrega de tu pedido.']
-};
+
 
 type EmailRow = {
   id: string; recipient: string; template: string; attempts: number; template_version?: number;
@@ -32,7 +25,7 @@ function emailConfiguration() {
 }
 
 function message(row: EmailRow) {
-  const [title, body] = templates[row.template];
+  const [title, body] = emailTemplates[row.template];
   const lines = ['F de Francisca', title, 'Pedido FF-' + row.data.folio, '', body];
   const money = (n: number) => formatClp.format(n) + ' CLP';
   const rows: { label: string; value: string }[] = [];
@@ -49,7 +42,11 @@ function message(row: EmailRow) {
   return {
     subject: title + ' · FF-' + row.data.folio,
     text: lines.join('\n'),
-    ...(row.template_version === 2 ? { html: orderEmailHtml({ title, body, folio: row.data.folio, rows }) } : {})
+    ...(row.template_version === 2 ? { html: orderEmailHtml({ title, body, folio: row.data.folio, rows }) } : {}),
+    ...(row.template_version === 3 ? { html: orderEmailHtmlV3(
+      { title, body, folio: row.data.folio, rows }, row.template,
+      emailAssetOrigin()
+    ) } : {})
   };
 }
 
