@@ -2,7 +2,7 @@
 
 import { paymentStageSql } from '../../payment-stage';
 import { reconcilePayment, refreshDeposit } from '../../reconcile-payment';
-import { mpEnabled } from '../../mercadopago';
+import { mpEnabled, isOrderId } from '../../mercadopago';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import catalog from '../../colores.json';
@@ -54,6 +54,16 @@ export async function login(form: FormData) {
 
 export async function logout() {
   await endAdminSession();
+  redirect('/gestion/pedidos');
+}
+
+export async function reviewPaymentAlert(form: FormData) {
+  if (!(await authorizedAdmin())) redirect('/gestion/pedidos');
+  const payment = String(form.get('payment') ?? '');
+  const status = String(form.get('status') ?? '');
+  if (!/^(?:\d{1,24}|ORD[A-Z0-9]{1,60})$/.test(payment) || !/^(?:order_)?(?:refunded|partially_refunded|charged_back|in_mediation)$/.test(status))
+    redirect('/gestion/pedidos');
+  await database().query('UPDATE public.payment_alerts SET reviewed_at=now() WHERE payment_id=$1 AND status=$2 AND reviewed_at IS NULL', [payment, status]);
   redirect('/gestion/pedidos');
 }
 
@@ -232,7 +242,7 @@ export async function verifyOperation(form: FormData) {
   const id = z.uuidv4().parse(form.get('id'));
   const operation = String(form.get('payment') ?? '').trim().toUpperCase();
   let verified = false;
-  if (/^(?:\d{1,24}|ORDTST[A-Z0-9]{1,58})$/.test(operation)) {
+  if (/^\d{1,24}$/.test(operation) || isOrderId(operation)) {
     try {
       const result = await database().query('SELECT id FROM public.deposit_checkouts WHERE order_id=$1', [id]);
       const checkout = result.rows[0];

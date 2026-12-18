@@ -13,10 +13,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false }
 };
 
-import { mpEnabled } from '../../mercadopago';
+import { mpEnabled, mpMode } from '../../mercadopago';
 import { QuotePrice } from './quote-price';
 import { Desk, type Params } from './desk';
 import { Analytics } from './analytics';
+import { PaymentAlerts } from './payment-alerts';
 import { ProductionForm, type Production } from './production';
 import { StageTrail } from './stage';
 import { todaySql } from './workshop';
@@ -200,6 +201,7 @@ export default async function OrdersPage({
             </button>
           </form>
         </header>
+        {await PaymentAlerts()}
         {!folio &&
           (await (params.vista === 'analiticas' ? Analytics({ params }) : Desk({ params })).catch(() => (
             <p role="alert">
@@ -309,7 +311,7 @@ export default async function OrdersPage({
               {mpEnabled() && order.deposit_on_item && total !== null && !order.production_stage && !order.online && (
                 <form action="/gestion/pedidos/abono" method="post">
                   <input type="hidden" name="order" value={order.id} />
-                  <button className="btn">Abrir enlace de abono de prueba</button>
+                  <button className="btn">Abrir enlace de abono{mpMode() === 'sandbox' ? ' de prueba' : ''}</button>
                 </form>
               )}
             </section>

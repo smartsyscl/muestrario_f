@@ -1,5 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
+import { allowRequest } from '../request-limit';
 
 import { adminConfigurationIssue } from './credentials';
 
@@ -28,6 +29,7 @@ export async function authorizedAdmin() {
 }
 
 export async function startAdminSession(username: FormDataEntryValue | null, input: FormDataEntryValue | null) {
+  if (!(await allowRequest(await headers(), 'login'))) return false;
   const password = process.env.ORDER_ADMIN_PASSWORD;
   if (!password || configurationIssue() !== null || username !== 'gestion' || typeof input !== 'string' || !equal(input, password)) {
     return false;

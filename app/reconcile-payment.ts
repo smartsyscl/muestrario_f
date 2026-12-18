@@ -1,16 +1,17 @@
 import { paymentStageSql } from './payment-stage';
 import { z } from 'zod';
 import { database } from './db';
-import { mpEnabled, mpRequest, orderPayment } from './mercadopago';
+import { mpEnabled, mpMode, isOrderId, validCheckoutUrl, mpRequest, orderPayment } from './mercadopago';
 
 export async function reconcilePayment(id: string, expectedCheckout?: string, origin: 'webhook' | 'consulta' = 'consulta') {
-  const isOrder = id.startsWith('ORDTST');
+  if (!mpEnabled() || (!isOrderId(id) && !/^\d{1,24}$/.test(id))) return 422;
+  const isOrder = isOrderId(id);
   const payment = isOrder
     ? orderPayment(await mpRequest('/v1/orders/' + id), id)
     : await mpRequest('/v1/payments/' + id);
   if (!payment) return 422;
   if (expectedCheckout && payment.external_reference !== expectedCheckout) return 422;
-  if (String(payment.id)!==id || payment.live_mode!==false || String(payment.collector_id)!==process.env.MP_COLLECTOR_ID?.trim() ||
+  if (String(payment.id)!==id || payment.live_mode!==(mpMode() === 'production') || String(payment.collector_id)!==process.env.MP_COLLECTOR_ID?.trim() ||
       payment.currency_id!=='CLP' || !z.uuidv4().safeParse(payment.external_reference).success) return 422;
   console.info('MP verificación', { source: isOrder ? 'orders' : 'payments', status: payment.status });
   const client = await database().connect();
@@ -23,6 +24,13 @@ export async function reconcilePayment(id: string, expectedCheckout?: string, or
     }
     await client.query(`INSERT INTO public.mp_payments(payment_id,checkout_id,status,approved_at) VALUES($1,$2,$3,$4)
       ON CONFLICT(payment_id) DO UPDATE SET status=excluded.status,approved_at=coalesce(mp_payments.approved_at,excluded.approved_at) WHERE NOT mp_payments.applied`,[id,checkout.id,payment.status,payment.date_approved]);
+    if (['refunded','partially_refunded','charged_back','in_mediation',
+      'order_refunded','order_partially_refunded','order_charged_back','order_in_mediation'].includes(payment.status)) {
+      await client.query(`INSERT INTO public.payment_alerts(payment_id,checkout_id,status)
+        SELECT payment_id,checkout_id,$3 FROM public.mp_payments
+        WHERE payment_id=$1 AND checkout_id=$2 AND applied
+        ON CONFLICT DO NOTHING`, [id, checkout.id, payment.status]);
+    }
     let applied = false;
     if (payment.status==='approved' && payment.date_approved) {
       const updated=await client.query(`UPDATE public.orders SET production_stage='queued',deposit_clp=$2,
@@ -50,7 +58,7 @@ export async function refreshDeposit(reference: string, operation?: string) {
   const read = async () => {
     const { rows } = await database().query(`
       SELECT ${paymentStageSql} AS state, c.id, c.checkout_url, c.amount,
-        (SELECT status FROM public.mp_payments WHERE payment_id=substring(c.checkout_url from 'order_id=(ORDTST[A-Z0-9]+)') AND checkout_id=c.id) AS order_status,
+        (SELECT status FROM public.mp_payments WHERE payment_id=substring(c.checkout_url from 'order_id=(ORD[A-Z0-9]+)') AND checkout_id=c.id) AS order_status,
         EXISTS (SELECT 1 FROM public.mp_payments WHERE checkout_id=c.id AND status='rejected') AS rejected_payment,
         EXISTS (SELECT 1 FROM public.mp_payments WHERE checkout_id=c.id AND payment_id ~ '^[0-9]+$' AND status NOT IN ('rejected','cancelled')) AS blocked,
          orders.order_number, orders.deposit_clp, orders.production_stage,
@@ -63,7 +71,7 @@ export async function refreshDeposit(reference: string, operation?: string) {
     const checkout = await read();
     if (!checkout?.checkout_url || checkout.production_stage) return checkout;
     const id = new URL(checkout.checkout_url).searchParams.get('order_id');
-    if (!id || !/^ORDTST[A-Z0-9]+$/.test(id)) return checkout;
+    if (!id || !validCheckoutUrl(checkout.checkout_url, id)) return checkout;
     let verified = false;
     try {
       const status = await reconcilePayment(id, checkout.id);

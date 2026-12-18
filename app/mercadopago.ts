@@ -1,13 +1,39 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
-export function mpEnabled() {
-  return process.env.MP_SANDBOX === 'true' && process.env.VERCEL_ENV !== 'production' &&
-    !!(process.env.MP_ACCESS_TOKEN && process.env.MP_WEBHOOK_SECRET && process.env.MP_COLLECTOR_ID && process.env.MP_BASE_URL?.startsWith('https://'));
+export function mpMode(): 'sandbox' | 'production' | null {
+  const base = process.env.MP_BASE_URL;
+  if (!process.env.MP_ACCESS_TOKEN || !process.env.MP_WEBHOOK_SECRET ||
+      !/^\d+$/.test(process.env.MP_COLLECTOR_ID?.trim() ?? '') || !base) return null;
+  let url: URL;
+  try { url = new URL(base); } catch { return null; }
+  if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) return null;
+  if (process.env.VERCEL_ENV === 'production') {
+    return process.env.MP_PRODUCTION_ENABLED === 'true' && process.env.MP_SANDBOX === 'false' &&
+      url.origin === 'https://www.fdefrancisca.cl' ? 'production' : null;
+  }
+  return process.env.MP_SANDBOX === 'true' ? 'sandbox' : null;
+}
+
+export function mpEnabled() { return mpMode() !== null; }
+
+export function isOrderId(id: string) {
+  return mpMode() === 'sandbox' ? /^ORDTST[A-Z0-9]+$/.test(id) :
+    mpMode() === 'production' && /^ORD(?!TST)[A-Z0-9]+$/.test(id);
+}
+
+export function validCheckoutUrl(value: string, id: string) {
+  try {
+    const url = new URL(value);
+    return isOrderId(id) && /^https:\/\/(www|sandbox)\.mercadopago\.(cl|com)$/.test(url.origin) &&
+      (mpMode() !== 'production' || url.hostname === 'www.mercadopago.cl') &&
+      !url.username && !url.password && url.pathname.startsWith('/checkout/') &&
+      url.searchParams.get('order_id') === id;
+  } catch { return false; }
 }
 
 export function validNotification(id: string, requestId: string, signature: string, secret: string) {
   const parts = Object.fromEntries(signature.split(',').map(part => part.trim().split('=')));
-  if (!/^(?:\d+|ORDTST[A-Z0-9]+)$/i.test(id) || !requestId || !/^\d+$/.test(parts.ts ?? '') || !/^[0-9a-f]{64}$/.test(parts.v1 ?? '')) return false;
+  if (!(/^\d+$/.test(id) || isOrderId(id)) || !requestId || !/^\d+$/.test(parts.ts ?? '') || !/^[0-9a-f]{64}$/.test(parts.v1 ?? '')) return false;
   const digest = createHmac('sha256', secret).update(`id:${id.toLowerCase()};request-id:${requestId};ts:${parts.ts};`).digest();
   return timingSafeEqual(digest, Buffer.from(parts.v1,'hex'));
 }
@@ -31,8 +57,8 @@ export function orderPayment(order: any, id: string) {
     console.warn('MP validación de orden', { field, id });
     return null;
   }
-  if (!/^ORDTST[A-Z0-9]+$/.test(id) || order?.id !== id) return invalid('id');
-  if (order.live_mode != null && order.live_mode !== false) return invalid('live_mode');
+  if (!isOrderId(id) || order?.id !== id) return invalid('id');
+  if (order.live_mode != null && order.live_mode !== (mpMode() === 'production')) return invalid('live_mode');
   const currency = order.currency ?? order.currency_id;
   if (!currency) return invalid('currency_missing');
   if (currency !== 'CLP' || (order.currency_id != null && order.currency_id !== currency))
@@ -78,10 +104,12 @@ export function orderPayment(order: any, id: string) {
     (order.status_detail === 'accredited' || (order.status_detail == null && credited));
   const approvedAt = payment?.date_approved ?? order.date_approved ?? order.last_updated_date ?? order.date_last_updated;
   if (approved && !Number.isFinite(Date.parse(approvedAt))) return invalid('approval_date');
+  const adverse = ['refunded', 'partially_refunded', 'charged_back', 'in_mediation']
+    .find(status => order.status === status || order.status_detail === status);
   return {
-    id, live_mode: false, collector_id: seller, currency_id: currency,
+    id, live_mode: mpMode() === 'production', collector_id: seller, currency_id: currency,
     external_reference: order.external_reference, transaction_amount: amount,
-    status: approved ? 'approved' : rejected ? 'order_rejected' : reviewing ? 'order_pending' : 'order_' + order.status,
+    status: adverse ? 'order_' + adverse : approved ? 'approved' : rejected ? 'order_rejected' : reviewing ? 'order_pending' : 'order_' + order.status,
     date_approved: approved ? approvedAt : null
   };
 }

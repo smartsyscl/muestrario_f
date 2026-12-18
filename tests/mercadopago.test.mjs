@@ -3,6 +3,14 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { validNotification } from '../app/mercadopago.ts';
 
+// Isolated test configuration, never use deployment credentials.
+process.env.VERCEL_ENV = 'preview';
+process.env.MP_SANDBOX = 'true';
+process.env.MP_ACCESS_TOKEN = 'test-only';
+process.env.MP_WEBHOOK_SECRET = 'test-only';
+process.env.MP_COLLECTOR_ID = '123';
+process.env.MP_BASE_URL = 'https://dev.fdefrancisca.cl';
+
 test('verifica la firma y la relación entre el pago y la notificación', () => {
   const secret = 'test-only';
   const signature = createHmac('sha256',secret).update('id:123;request-id:event;ts:456;').digest('hex');
@@ -55,4 +63,28 @@ test('un intento en revisión prevalece sobre un rechazo anterior', async () => 
   order.transactions.payments = [];
   order.status = 'created';
   assert.equal(orderPayment(order, order.id).status, 'order_created');
+});
+
+test('producción requiere autorización y rechaza órdenes de prueba', async () => {
+  const { mpMode, isOrderId, validCheckoutUrl, orderPayment } = await import('../app/mercadopago.ts');
+  const saved = { ...process.env };
+  try {
+    process.env.VERCEL_ENV = 'production';
+    process.env.MP_SANDBOX = 'false';
+    process.env.MP_BASE_URL = 'https://www.fdefrancisca.cl';
+    delete process.env.MP_PRODUCTION_ENABLED;
+    assert.equal(mpMode(), null);
+    process.env.MP_PRODUCTION_ENABLED = 'true';
+    assert.equal(mpMode(), 'production');
+    assert.equal(isOrderId('ORDTSTABC'), false);
+    assert.equal(isOrderId('ORDABC123'), true);
+    assert.equal(validCheckoutUrl('https://www.mercadopago.cl/checkout/v1/redirect?order_id=ORDABC123', 'ORDABC123'), true);
+    assert.equal(validCheckoutUrl('https://example.com/checkout/?order_id=ORDABC123', 'ORDABC123'), false);
+    assert.equal(orderPayment({ id: 'ORDABC123', live_mode: false }, 'ORDABC123'), null);
+    process.env.MP_BASE_URL = 'https://dev.fdefrancisca.cl';
+    assert.equal(mpMode(), null);
+  } finally {
+    for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key];
+    Object.assign(process.env, saved);
+  }
 });

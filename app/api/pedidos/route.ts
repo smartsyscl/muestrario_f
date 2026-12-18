@@ -2,9 +2,10 @@ import { createHash, randomUUID } from 'node:crypto';
 import { database } from '../../db';
 import { z } from 'zod';
 import catalog from '../../colores.json';
-import { communesFor, deliveryFee, regions } from '../../delivery';
+import { communesFor, deliveryFee, regions, shippingEnabled } from '../../delivery';
 import { mpEnabled } from '../../mercadopago';
 import { variants } from '../../lamparas';
+import { allowRequest } from '../../request-limit';
 
 export const runtime = 'nodejs';
 
@@ -52,6 +53,9 @@ async function readBody(request: Request): Promise<unknown> {
 }
 
 export async function POST(request: Request) {
+  if (!(await allowRequest(request.headers, 'orders'))) {
+    return response({ error: 'Demasiadas solicitudes o servicio temporalmente indisponible. Intenta más tarde.' }, 429);
+  }
   if (request.headers.get('sec-fetch-site') === 'cross-site') {
     return response({ error: 'Origen no permitido.' }, 403);
   }
@@ -73,6 +77,9 @@ export async function POST(request: Request) {
 
   const parsed = schema.safeParse(body);
   if (!parsed.success) return response({ error: 'Revisa tus datos de contacto, el modelo y los tonos seleccionados.' }, 400);
+  if (parsed.data.delivery?.method === 'shipping' && !shippingEnabled()) {
+    return response({ error: 'El despacho aún no está disponible. Selecciona retiro en el taller.' }, 400);
+  }
   const { name, email, phone, codes, variantId, requestedSize, instagram } = parsed.data;
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) return response({ error: 'El servicio de pedidos no está configurado.' }, 503);

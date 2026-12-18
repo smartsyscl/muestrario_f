@@ -4,8 +4,10 @@ import { type FormEvent, type RefObject, useEffect, useRef, useState } from 'rea
 import { communesFor, deliveryFee, regions } from './delivery';
 import { formatClp, variants } from './lamparas';
 
-export default function QuoteDialog({ paymentsEnabled, dialog, variantId, tones }: {
+export default function QuoteDialog({ paymentsEnabled, sandbox, shippingAvailable, dialog, variantId, tones }: {
   paymentsEnabled: boolean;
+  sandbox: boolean;
+  shippingAvailable: boolean;
   dialog: RefObject<HTMLDialogElement | null>;
   variantId: string;
   tones: { codigo: string; nombre: string; hex: string }[];
@@ -96,7 +98,7 @@ export default function QuoteDialog({ paymentsEnabled, dialog, variantId, tones 
           {payOrder ? <form ref={paymentForm} action="/api/mercadopago/checkout" method="post">
             <input type="hidden" name="order" value={payOrder} />
             <input type="hidden" name="key" value={attempt.current?.key} />
-            <button className="btn quote-button">Pagar abono en Mercado Pago · Prueba</button>
+            <button className="btn quote-button">Pagar abono en Mercado Pago{sandbox ? ' · Prueba' : ''}</button>
           </form> : <p>Te contactaremos para confirmar el total con despacho y coordinar el abono.</p>}
           <div className="quote-ticket">
             <p>Número de pedido</p>
@@ -144,7 +146,7 @@ export default function QuoteDialog({ paymentsEnabled, dialog, variantId, tones 
                     {tones.map(tone => <li key={tone.codigo}>{tone.nombre} <span>#{tone.codigo}</span></li>)}
                   </ul>
                   {variant && <div className="quote-total"><span>Lámpara</span><strong>{formatClp.format(variant.price)}</strong></div>}
-                  <div className="quote-total"><span>{method === 'pickup' ? 'Retiro en el taller' : 'Despacho de prueba'}</span><strong>{formatClp.format(fee)}</strong></div>
+                  <div className="quote-total"><span>{method === 'pickup' ? 'Retiro en el taller' : sandbox ? 'Despacho de prueba' : 'Despacho'}</span><strong>{formatClp.format(fee)}</strong></div>
                   {variant && <div className="quote-total"><span>Total estimado</span><strong>{formatClp.format(variant.price + fee)}</strong></div>}
                 </div>
               </section>
@@ -167,7 +169,7 @@ export default function QuoteDialog({ paymentsEnabled, dialog, variantId, tones 
                 </div>
                 <fieldset className="checkout-delivery">
                   <legend>Entrega</legend>
-                  {(['pickup', 'shipping'] as const).map(value => (
+                  {(['pickup', 'shipping'] as const).filter(value => value === 'pickup' || shippingAvailable).map(value => (
                     <label key={value}>
                       <input type="radio" name="deliveryMethod" value={value} checked={method === value} onChange={() => setMethod(value)} />
                       <span>{value === 'pickup' ? 'Retiro en taller' : 'Envío a domicilio'}<strong>{value === 'pickup' ? 'Gratis' : formatClp.format(deliveryFee)}</strong></span>
@@ -175,7 +177,7 @@ export default function QuoteDialog({ paymentsEnabled, dialog, variantId, tones 
                   ))}
                 </fieldset>
                 {method === 'shipping' && <>
-                  <p>Tarifa de prueba para todo Chile. El despacho se suma al saldo final.</p>
+                  <p>{sandbox ? 'Tarifa de prueba para todo Chile.' : 'El despacho se suma al saldo final.'}{sandbox && ' El despacho se suma al saldo final.'}</p>
                   <label>Región<select name="region" required value={region} onChange={e => setRegion(e.target.value)}><option value="">Selecciona tu región</option>{regions.map(r => <option key={r}>{r}</option>)}</select></label>
                   <label>Comuna<select key={region} name="commune" required disabled={!region} defaultValue="">
                     <option value="">{region ? 'Selecciona tu comuna' : 'Selecciona primero tu región'}</option>
@@ -186,7 +188,7 @@ export default function QuoteDialog({ paymentsEnabled, dialog, variantId, tones 
                 {variant && <div className="checkout-balance" aria-live="polite">
                   <span>Saldo final con entrega</span><strong>{formatClp.format(Math.floor(variant.price / 2) + fee)}</strong>
                 </div>}
-                <p className="quote-note">{variant ? (paymentsEnabled ? 'Al continuar, guardaremos tu pedido y abriremos Mercado Pago en modo de prueba.' : 'El pago en línea está deshabilitado en este despliegue. El taller te contactará para coordinar el abono.') : 'Revisaremos las medidas y te enviaremos el precio y el abono antes de fabricar.'}</p>
+                <p className="quote-note">{variant ? (paymentsEnabled ? 'Al continuar, guardaremos tu pedido y abriremos Mercado Pago' + (sandbox ? ' en modo de prueba.' : ' para pagar el abono.') : 'El pago en línea está deshabilitado en este despliegue. El taller te contactará para coordinar el abono.') : 'Revisaremos las medidas y te enviaremos el precio y el abono antes de fabricar.'}</p>
                 {error && <p className="quote-error" role="alert">{error}</p>}
                 <button type="submit" className="btn quote-button" disabled={busy}>
                   {busy ? 'Guardando…' : variant ? (paymentsEnabled ? 'Continuar al pago del abono' : 'Enviar pedido') : 'Solicitar cotización'}

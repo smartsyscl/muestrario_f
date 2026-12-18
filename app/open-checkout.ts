@@ -1,10 +1,10 @@
 import { paymentStageSql } from './payment-stage';
 import { z } from 'zod';
 import { database } from './db';
-import { mpEnabled, mpRequest } from './mercadopago';
+import { mpEnabled, mpRequest, validCheckoutUrl } from './mercadopago';
 
 export async function openCheckout(req: Request, admin: boolean) {
-  if (!mpEnabled()) return new Response('El pago de prueba está deshabilitado en este despliegue (MP-CONFIG).',{status:503});
+  if (!mpEnabled()) return new Response('El pago está deshabilitado en este despliegue (MP-CONFIG).',{status:503});
   if (req.headers.get('sec-fetch-site') === 'cross-site') return new Response('Abre el pago desde el pedido (MP-ORIGEN).',{status:403});
   const form = await req.formData();
   const id = z.uuidv4().safeParse(form.get('order'));
@@ -45,9 +45,9 @@ export async function openCheckout(req: Request, admin: boolean) {
       }, checkout.id);
       step = 'DESTINO';
       const destination = new URL(result.checkout_url);
-      if (!/^ORDTST[A-Z0-9]+$/.test(result.id) || result.live_mode === true ||
-          !/^https:\/\/(www|sandbox)\.mercadopago\.(cl|com)$/.test(destination.origin) ||
-          destination.searchParams.get('order_id') !== result.id) throw new Error('Destino de prueba inválido');
+      if (!validCheckoutUrl(destination.href, result.id) ||
+          (result.live_mode != null && result.live_mode !== (process.env.VERCEL_ENV === 'production')))
+        throw new Error('Destino de pago inválido');
       url=destination.href;
       step = 'BD';
       await client.query('UPDATE public.deposit_checkouts SET checkout_url=$2 WHERE id=$1',[checkout.id,url]);

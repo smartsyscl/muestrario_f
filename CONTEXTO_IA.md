@@ -16,6 +16,17 @@ Tienda chilena de lámparas personalizadas y panel privado de un taller. El clie
 
 ## Punto exacto de reanudación
 
+### Preparación de producción
+
+Se preparó una activación explícita de Mercado Pago para Production, con
+validación de entorno, vendedor y destino. Se agregaron límites de solicitudes
+en producción y alertas para revisar movimientos adversos recibidos. El despacho
+requiere confirmar la tarifa plana. Ver `docs/produccion.md` y migración 009.
+Pendiente aplicar migraciones en una base aislada, configurar servicios privados,
+validar conciliación y confirmar la operación controlada con autorización.
+TypeScript, compilación con webpack y 10 pruebas locales finalizaron correctamente.
+No se aplicó la migración 009 ni se habilitaron cobros reales desde este entorno.
+
 Las filas del resumen muestran folio, modelo e indicador de estado compacto.
 Pendiente revisar su presentación en escritorio y móvil.
 

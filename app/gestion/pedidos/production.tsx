@@ -190,7 +190,7 @@ export function ProductionForm({
           <form action={verifyOperation} className="quote-form">
             <input type="hidden" name="id" value={o.id} />
             <label>Número de operación o ID de orden
-              <input name="payment" autoComplete="off" spellCheck={false} placeholder="Número del comprobante u ORDTST…" pattern="\s*([0-9]{1,24}|[Oo][Rr][Dd][Tt][Ss][Tt][A-Za-z0-9]{1,58})\s*" title="Ingresa solo los dígitos de la operación o el ID que empieza por ORDTST" required />
+              <input name="payment" autoComplete="off" spellCheck={false} placeholder="Número de operación u ORD…" pattern="\s*([0-9]{1,24}|[Oo][Rr][Dd][A-Za-z0-9]{1,60})\s*" title="Ingresa los dígitos de la operación o el ID de la orden" required />
             </label>
             <SaveButton>Consultar Mercado Pago</SaveButton>
           </form>
