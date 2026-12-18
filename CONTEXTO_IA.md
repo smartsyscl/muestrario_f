@@ -18,7 +18,7 @@ Tienda chilena de lámparas personalizadas y panel privado de un taller. El clie
 
 El último cambio agregó filtros y estados de pago al resumen, listado y detalle, y bloqueó la reapertura del checkout durante una revisión. El usuario había cerrado un checkout sin pagar y veía «Esperando acreditación». Una orden abierta por sí sola no permite asegurar que hubo abandono.
 
-1. Revisar el resumen y el detalle de **FF-18** en desarrollo. Se recuperó de un rechazo y confirmó **$87.495 CLP** de abono conservando el folio. Comprobar una sola acreditación, saldo, entrega y estado actual. Si ya cambió, evitar repetir acciones.
+1. **Revisión visual de FF-18:** el dueño revisó los estados en desarrollo e informó que se ven bien y todo funciona. No detalló importes ni fechas verificados. Antes de iniciar fabricación, confirmar que siga pagado y «Por iniciar», con abono de **$87.495 CLP**, una sola acreditación, saldo y fecha de entrega correctos. Si el pedido ya cambió, evitar repetir acciones.
 2. Con un pedido de prueba pagado y «Por iniciar», pulsar «Iniciar fabricación» una vez. Verificar fecha de inicio en Chile, historial, agenda y que el compromiso de entrega se conserve.
 3. Probar cambio de colores sin costo dentro de plazo, bloqueo fuera de plazo, ajuste de precio con motivo y reprogramación excepcional. Si FF-18 ya venció, usar otro pedido de prueba para validar el plazo vigente. Verificar saldo y fechas tras cada cambio.
 4. Probar «Listo para entregar», registro del saldo de prueba y entrega. Revisar historial y que el pedido salga de pendientes. El registro administrativo del saldo es manual. El cobro online del saldo está pendiente de desarrollo.
