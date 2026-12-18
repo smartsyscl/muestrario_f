@@ -16,6 +16,14 @@ Tienda chilena de lámparas personalizadas y panel privado de un taller. El clie
 
 ## Punto exacto de reanudación
 
+### Fotografía de la pantalla de pago
+
+Se reemplazó la ilustración del retorno de pago por la fotografía entregada
+por el propietario. Se optimizó a WebP de 960 × 750 para escritorio y móvil.
+El recorte se adapta al espacio disponible. La imagen es decorativa y no
+representa necesariamente el pedido del cliente. No se cambió el correo ni
+la lógica de pagos.
+
 ### Pantallas de confirmación para clientes
 
 Se renovó el retorno de Mercado Pago con identidad del taller, ilustración

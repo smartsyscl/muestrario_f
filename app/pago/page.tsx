@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { refreshDeposit } from '../reconcile-payment';
 import Retry from './retry';
-import LampArt from './lamp-art';
 import styles from './payment.module.css';
 
 async function retryPayment(checkout: string, operation?: string) {
@@ -72,7 +71,10 @@ export default async function PaymentReturn({ searchParams }: {
             <h1 className={styles.title}>{title}</h1>
             <p className={styles.description}>{description}</p>
           </div>
-          <div className={styles.art}><LampArt /></div>
+          <div className={styles.art}>
+            <img src="/img/payment-lamp.webp" width="960" height="750"
+              alt="Detalle de una pantalla de lámpara tejida en rosa y verde" />
+          </div>
         </div>
         <section className={styles.details} aria-labelledby="payment-detail">
           {result && <>
