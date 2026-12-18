@@ -8,7 +8,7 @@ import { z } from 'zod';
 import catalog from '../../colores.json';
 import { todaySql, labels } from './workshop';
 import { database } from '../../db';
-import { scheduleEmailDelivery } from '../../transactional-email';
+import { deliverEmails, scheduleEmailDelivery } from '../../transactional-email';
 import { authorizedAdmin, endAdminSession, startAdminSession } from '../auth';
 
 const money = z
@@ -57,6 +57,18 @@ export async function login(form: FormData) {
 export async function logout() {
   await endAdminSession();
   redirect('/gestion/pedidos');
+}
+
+export async function retryEmailQueue() {
+  if (!(await authorizedAdmin())) redirect('/gestion/pedidos');
+  let result = 'error';
+  try {
+    const delivery = await deliverEmails(3);
+    result = !delivery.configuration ? 'config' : delivery.failed ? delivery.reason : delivery.sent ? 'enviado' : 'espera';
+  } catch {
+    console.error('No se pudo procesar la cola de correos.');
+  }
+  redirect('/gestion/pedidos?correo=' + encodeURIComponent(result));
 }
 
 export async function reviewPaymentAlert(form: FormData) {

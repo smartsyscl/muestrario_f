@@ -152,6 +152,7 @@ function OrderTable({
 }
 
 export type Params = {
+  correo?: string;
   folio?: string;
   resultado?: string;
   vista?: string;

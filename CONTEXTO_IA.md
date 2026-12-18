@@ -18,6 +18,10 @@ Tienda chilena de lámparas personalizadas y panel privado de un taller. El clie
 
 ### Correos transaccionales
 
+La prueba de FF-24 creó dos mensajes con un intento y sin confirmación de envío.
+Resend no mostraba correos enviados. Se añadió diagnóstico sin secretos y
+reintento autenticado desde el panel. Pendiente identificar la respuesta de Resend.
+
 Se preparó una cola en PostgreSQL con eventos del pedido, envío por Resend,
 reintentos y revisión manual de envíos inciertos. La migración 010 y las
 variables privadas se configuran por entorno. Ver `docs/produccion.md`.

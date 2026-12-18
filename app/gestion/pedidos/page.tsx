@@ -203,7 +203,7 @@ export default async function OrdersPage({
           </form>
         </header>
         {await PaymentAlerts()}
-        {await EmailStatus()}
+        {await EmailStatus({ status: params.correo })}
         {!folio &&
           (await (params.vista === 'analiticas' ? Analytics({ params }) : Desk({ params })).catch(() => (
             <p role="alert">

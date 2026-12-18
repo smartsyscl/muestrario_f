@@ -44,13 +44,15 @@ function message(row: EmailRow) {
 
 export async function deliverEmails(limit = 10) {
   const config = emailConfiguration();
-  if (!config) return { sent: 0 };
+  if (!config) return { sent: 0, failed: 0, configuration: false, reason: 'config' };
   const db = database();
   // An uncertain request older than the provider's idempotency window needs review.
   await db.query(`UPDATE public.transactional_emails SET needs_review=true, lease_until=NULL
     WHERE sent_at IS NULL AND first_attempt_at < now() - interval '23 hours'
       AND (lease_until IS NULL OR lease_until < now()) AND created_at >= $1::timestamptz`, [config.start]);
   let sent = 0;
+  let failed = 0;
+  let reason = '';
   for (let i = 0; i < limit; i++) {
     const { rows: [row] } = await db.query<EmailRow>(`WITH candidate AS (
       SELECT id FROM public.transactional_emails
@@ -61,27 +63,37 @@ export async function deliverEmails(limit = 10) {
       first_attempt_at=coalesce(first_attempt_at,now()), attempts=attempts+1
       FROM candidate WHERE e.id=candidate.id RETURNING e.*`, [config.start]);
     if (!row) break;
+    let failure = 'processing';
     try {
       const content = message(row);
+      failure = 'network';
       const response = await fetch('https://api.resend.com/emails', {
         method: 'POST', signal: AbortSignal.timeout(8000),
         headers: { Authorization: 'Bearer ' + config.key, 'Content-Type': 'application/json',
           'Idempotency-Key': 'order-email/' + row.id },
         body: JSON.stringify({ from: config.from, to: [config.testTo ?? row.recipient], ...content })
       });
-      if (!response.ok) throw new Error('provider');
+      if (!response.ok) {
+        failure = 'resend_http_' + response.status;
+        throw new Error('provider');
+      }
+      failure = 'response';
       const result = await response.json();
       if (typeof result.id !== 'string') throw new Error('provider');
+      failure = 'database';
       await db.query(`UPDATE public.transactional_emails SET sent_at=now(),provider_id=$2,
         lease_until=NULL WHERE id=$1`, [row.id, result.id]);
       sent++;
     } catch {
+      failed++;
+      reason = failure;
+      console.error('Correo transaccional no enviado', { id: row.id, reason: failure });
       await db.query(`UPDATE public.transactional_emails SET lease_until=NULL,
         next_attempt_at=now()+interval '5 minutes', needs_review=(attempts >= 8)
         WHERE id=$1 AND sent_at IS NULL`, [row.id]);
     }
   }
-  return { sent };
+  return { sent, failed, configuration: true, reason };
 }
 
 export function scheduleEmailDelivery() {
