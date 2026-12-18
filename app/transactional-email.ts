@@ -1,6 +1,7 @@
 import { after } from 'next/server';
 import { database } from './db';
 import { formatClp } from './lamparas';
+import { orderEmailHtml } from './email-design';
 
 const templates: Record<string, [string, string]> = {
   received: ['Recibimos tu solicitud', 'El taller revisará tu pedido. Conserva tu folio para consultarlo.'],
@@ -13,7 +14,7 @@ const templates: Record<string, [string, string]> = {
 };
 
 type EmailRow = {
-  id: string; recipient: string; template: string; attempts: number;
+  id: string; recipient: string; template: string; attempts: number; template_version?: number;
   data: { folio: string | number; delivery: string | null; item: number | null;
     shipping: number | null; deposit: number | null; balance: number | null };
 };
@@ -34,12 +35,22 @@ function message(row: EmailRow) {
   const [title, body] = templates[row.template];
   const lines = ['F de Francisca', title, 'Pedido FF-' + row.data.folio, '', body];
   const money = (n: number) => formatClp.format(n) + ' CLP';
+  const rows: { label: string; value: string }[] = [];
+  if (row.data.item != null) rows.push({ label: 'Lámpara', value: money(row.data.item) });
+  if (row.data.shipping != null) rows.push({ label: 'Despacho', value: money(row.data.shipping) });
+  if (row.data.deposit != null) rows.push({ label: 'Abono', value: money(row.data.deposit) });
+  if (row.data.balance != null) rows.push({ label: 'Saldo', value: money(row.data.balance) });
+  if (row.data.delivery) rows.push({ label: 'Fecha de entrega', value: row.data.delivery });
   if (row.data.item != null) lines.push('Lámpara: ' + money(row.data.item));
   if (row.data.shipping != null) lines.push('Entrega: ' + money(row.data.shipping));
   if (row.data.deposit != null) lines.push('Abono: ' + money(row.data.deposit));
   if (row.data.balance != null) lines.push('Saldo: ' + money(row.data.balance));
   if (row.data.delivery) lines.push('Fecha de entrega: ' + row.data.delivery);
-  return { subject: title + ' · FF-' + row.data.folio, text: lines.join('\n') };
+  return {
+    subject: title + ' · FF-' + row.data.folio,
+    text: lines.join('\n'),
+    ...(row.template_version === 2 ? { html: orderEmailHtml({ title, body, folio: row.data.folio, rows }) } : {})
+  };
 }
 
 export async function deliverEmails(limit = 10) {

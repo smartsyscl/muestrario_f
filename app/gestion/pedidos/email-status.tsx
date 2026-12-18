@@ -1,5 +1,6 @@
 import { database } from '../../db';
 import { retryEmailQueue } from './actions';
+import { orderEmailHtml } from '../../email-design';
 
 const results: Record<string, string> = {
   config: 'Revisa la configuración de correo en Vercel.',
@@ -11,6 +12,19 @@ const results: Record<string, string> = {
   database: 'No se pudo registrar el envío en Neon.',
   error: 'No se pudo procesar la cola.',
 };
+
+const preview = orderEmailHtml({
+  title: 'Abono confirmado',
+  body: 'Tu abono quedó registrado y el pedido está en la agenda del taller.',
+  folio: '25',
+  rows: [
+    { label: 'Lámpara', value: '$ 44.990 CLP' },
+    { label: 'Despacho', value: '$ 6.000 CLP' },
+    { label: 'Abono', value: '$ 22.495 CLP' },
+    { label: 'Saldo', value: '$ 28.495 CLP' },
+    { label: 'Fecha de entrega', value: '15 de enero de 2027' }
+  ]
+});
 
 export async function EmailStatus({ status }: { status?: string }) {
   if (process.env.TRANSACTIONAL_EMAIL_ENABLED !== 'true') return status ? <p role="status">{results.config}</p> : null;
@@ -32,6 +46,11 @@ export async function EmailStatus({ status }: { status?: string }) {
       <details open={!!message || Number(counts.review) > 0 || Number(counts.delayed) > 0}>
         <summary>Diagnóstico y reintento</summary>
         <form action={retryEmailQueue}><button className="btn">Procesar correos pendientes</button></form>
+      </details>
+      <details>
+        <summary>Vista previa del correo</summary>
+        <iframe title="Ejemplo del correo de abono" srcDoc={preview} sandbox=""
+          style={{ width: '100%', height: 620, border: '1px solid #dfd1c9', borderRadius: 12 }} />
       </details>
     </section>;
   } catch {

@@ -73,6 +73,13 @@ no reciben mensajes. No se envían mensajes por pedidos históricos al migrar.
    Las claves de idempotencia del proveedor duran 24 horas. Definir retención
    de destinatarios y acceso a la cola según las necesidades del taller.
 
+### Diseño de los correos
+
+La vista previa está disponible en el panel, en Correos del taller. Para usar
+el diseño HTML en mensajes nuevos, aplicar la migración 011 después de la 010
+en la base de cada entorno. Los mensajes existentes conservan su formato
+original para mantener la idempotencia de los reintentos.
+
 ## Consultas y recuperación
 
 Revisar alertas en el panel y el registro de Mercado Pago. Conservar pedidos,

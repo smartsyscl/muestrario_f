@@ -18,6 +18,11 @@ Tienda chilena de lámparas personalizadas y panel privado de un taller. El clie
 
 ### Correos transaccionales
 
+Se añadió una plantilla HTML adaptable con identidad del taller y resumen del
+pedido, además de vista previa en el panel. La migración 011 activa el formato
+para mensajes nuevos y conserva el formato anterior en mensajes existentes.
+Pendiente aplicar 011 en Preview y revisar la entrega visual.
+
 La prueba de FF-24 creó dos mensajes con un intento y sin confirmación de envío.
 Resend no mostraba correos enviados. Se añadió diagnóstico sin secretos y
 reintento autenticado desde el panel. Pendiente identificar la respuesta de Resend.
