@@ -18,6 +18,10 @@ Tienda chilena de lámparas personalizadas y panel privado de un taller. El clie
 
 ### Comunicación con clientes y avisos del taller
 
+El procesamiento posterior a cada evento atiende hasta diez mensajes de la cola.
+El panel muestra pendientes disponibles de inmediato y permite procesarlos.
+En Preview los destinatarios siguen sujetos a EMAIL_TEST_TO salvo activación explícita.
+
 La migración 018 amplía el aviso de pedido web con una instantánea de fecha
 chilena, contacto, producto, tonos, entrega y monto registrado al crear el
 pedido. Si todavía no hay pago, se indica expresamente. El botón abre el panel

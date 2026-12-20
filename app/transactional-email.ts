@@ -118,6 +118,6 @@ export async function deliverEmails(limit = 10) {
 export function scheduleEmailDelivery() {
   if (!emailConfiguration()) return;
   after(async () => {
-    try { await deliverEmails(1); } catch { console.error('No se pudo procesar la cola de correos.'); }
+    try { await deliverEmails(10); } catch { console.error('No se pudo procesar la cola de correos.'); }
   });
 }
