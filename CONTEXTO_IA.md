@@ -18,6 +18,11 @@ Tienda chilena de lámparas personalizadas y panel privado de un taller. El clie
 
 ### Comunicación con clientes y avisos del taller
 
+La migración 018 amplía el aviso de pedido web con una instantánea de fecha
+chilena, contacto, producto, tonos, entrega y monto registrado al crear el
+pedido. Si todavía no hay pago, se indica expresamente. El botón abre el panel
+privado. Aplicar 018 en Neon Preview después de 017 antes de probar pedidos nuevos.
+
 Se ajustó la casilla de avisos para evitar que los estilos de campos de texto
 la expandan. El formulario queda limitado a 32 rem y la etiqueta conserva un
 área táctil de 44 px.
