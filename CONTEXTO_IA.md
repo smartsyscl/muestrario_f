@@ -16,6 +16,14 @@ Tienda chilena de lámparas personalizadas y panel privado de un taller. El clie
 
 ## Punto exacto de reanudación
 
+### Seguridad del retorno de pago
+
+La ruta `/pago` descarta parámetros ajenos al retorno mínimo, evita caché y
+referencias externas y limita consultas en Vercel. El UUID de checkout aún
+permite consultar un resumen si se conoce el enlace. Evaluar verificación de
+identidad antes de mostrar detalles sensibles. Validar el retorno real de MP
+en sandbox después del cambio.
+
 ### Comunicación con clientes y avisos del taller
 
 Preview admite `EMAIL_DELIVERY_MODE=allowlist` y `EMAIL_ALLOWED_TO` con

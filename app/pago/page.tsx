@@ -1,11 +1,15 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { headers } from 'next/headers';
+import { z } from 'zod';
+import { allowRequest } from '../request-limit';
 import { refreshDeposit } from '../reconcile-payment';
 import Retry from './retry';
 import styles from './payment.module.css';
 
 async function retryPayment(checkout: string, operation?: string) {
   'use server';
+  if (!(await allowRequest(await headers(), 'payment-return'))) redirect('/pago');
   const current = await refreshDeposit(checkout, operation);
   if (current?.canRetry) {
     const url = new URL(current.checkout_url);
@@ -28,11 +32,23 @@ function StatusIcon({ kind }: { kind: 'confirmed' | 'rejected' | 'pending' }) {
 }
 
 export default async function PaymentReturn({ searchParams }: {
-  searchParams: Promise<{ checkout?: string; payment_id?: string; collection_id?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { checkout, payment_id, collection_id } = await searchParams;
+  const params = await searchParams;
+  const checkout = typeof params.checkout === 'string' && z.uuidv4().safeParse(params.checkout).success ? params.checkout : undefined;
+  const numericId = (value: unknown) => typeof value === 'string' && /^\d{1,24}$/.test(value) ? value : undefined;
+  const payment_id = numericId(params.payment_id);
+  const collection_id = numericId(params.collection_id);
+  const clean = new URLSearchParams();
+  if (checkout) clean.set('checkout', checkout);
+  if (payment_id) clean.set('payment_id', payment_id);
+  else if (collection_id) clean.set('collection_id', collection_id);
+  if (Object.keys(params).some(key => !clean.has(key) || params[key] !== clean.get(key))) {
+    redirect('/pago' + (clean.size ? '?' + clean.toString() : ''));
+  }
   const operation = payment_id ?? collection_id;
-  const result = checkout ? await refreshDeposit(checkout, operation) : null;
+  const permitted = checkout && await allowRequest(await headers(), 'payment-return');
+  const result = permitted ? await refreshDeposit(checkout, operation) : null;
   const confirmed = !!(result?.applied && result.deposit_clp > 0);
   const rejected = !!(result?.rejected && !confirmed);
   const reviewing = result?.state === 'review';

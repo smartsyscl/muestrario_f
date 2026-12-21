@@ -3,8 +3,9 @@ import { isIP } from 'node:net';
 import { database } from './db';
 
 // Vercel overwrites x-forwarded-for. Store a keyed digest instead of the IP.
-export async function allowRequest(headers: Headers, scope: 'login' | 'orders' | 'balance-code' | 'balance-verify') {
-  if (process.env.VERCEL_ENV !== 'production') return true;
+export async function allowRequest(headers: Headers, scope: 'login' | 'orders' | 'balance-code' | 'balance-verify' | 'payment-return') {
+  if (process.env.VERCEL_ENV !== 'production' &&
+      !(process.env.VERCEL_ENV === 'preview' && scope === 'payment-return')) return true;
   const ip = headers.get('x-vercel-forwarded-for')?.trim();
   const secret = process.env.ORDER_ADMIN_SESSION_SECRET;
   if (!ip || !isIP(ip) || !secret || secret.length < 32) return false;
