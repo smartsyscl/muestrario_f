@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { database } from './db';
 import { codeDigest, equalDigest, newAccessCode, newAccessSession, sessionDigest } from './balance-access-crypto';
-import { customerDeliveryEnabled } from './email-policy';
+import { customerDeliveryEnabled, previewRecipientAllowed } from './email-policy';
 
 const validId = (value: string) => z.uuidv4().safeParse(value).success;
 const secret = () => {
@@ -43,7 +43,7 @@ export async function sendBalanceCode(token: string): Promise<string | null> {
     const address: string = intent.customer_email.trim();
     recipient = address;
     // Preview requires an explicit opt-in for real recipients.
-    if (!customerDeliveryEnabled() &&
+    if (!customerDeliveryEnabled() && !previewRecipientAllowed(address) &&
         address.toLowerCase() !== process.env.EMAIL_TEST_TO?.trim().toLowerCase()) {
       await client.query('ROLLBACK'); return null;
     }

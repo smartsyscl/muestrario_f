@@ -5,7 +5,7 @@ import { emailAssetOrigin, orderEmailHtml, orderEmailHtmlV3, orderEmailHtmlV4 } 
 import { emailTemplates } from './email-content';
 import { orderEmailV5, type EmailData } from './email-v5';
 import { orderEmailV6 } from './email-v6';
-import { customerDeliveryEnabled, validEmail } from './email-policy';
+import { customerDeliveryEnabled, validEmail, previewAllowedAddresses } from './email-policy';
 import { communicationEmail } from './communication-email';
 
 
@@ -23,7 +23,9 @@ function emailConfiguration() {
   const production = customerDeliveryEnabled();
   const testTo = process.env.EMAIL_TEST_TO;
   if (!production && !validEmail(testTo)) return null;
-  return { key: process.env.RESEND_API_KEY, from: process.env.EMAIL_FROM, start, testTo: production ? undefined : testTo };
+  const allowed = previewAllowedAddresses();
+  if (!production && process.env.EMAIL_DELIVERY_MODE === 'allowlist' && !allowed.length) return null;
+  return { key: process.env.RESEND_API_KEY, from: process.env.EMAIL_FROM, start, testTo: production ? undefined : testTo, allowed };
 }
 
 function message(row: EmailRow) {
@@ -90,7 +92,8 @@ export async function deliverEmails(limit = 10) {
         method: 'POST', signal: AbortSignal.timeout(8000),
         headers: { Authorization: 'Bearer ' + config.key, 'Content-Type': 'application/json',
           'Idempotency-Key': 'order-email/' + row.id },
-        body: JSON.stringify({ from: config.from, to: [config.testTo ?? row.recipient], ...content })
+        body: JSON.stringify({ from: config.from,
+          to: [config.allowed.includes(row.recipient.trim().toLowerCase()) ? row.recipient : config.testTo ?? row.recipient], ...content })
       });
       if (!response.ok) {
         failure = 'resend_http_' + response.status;

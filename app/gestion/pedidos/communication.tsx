@@ -21,7 +21,7 @@ export function CustomerCommunication({ id, email }: { id: string; email: string
         <label>Asunto<input name="subject" maxLength={120} required /></label>
         <label>Mensaje<textarea name="body" rows={5} maxLength={4000} required /></label>
         <p>{email ? 'Destinatario: ' + email : 'Guarda primero el correo del cliente.'}</p>
-        {!customerDeliveryEnabled() && <p>Preview redirige los envíos al buzón de prueba.</p>}
+        {!customerDeliveryEnabled() && <p>Preview limita los envíos según su configuración de pruebas.</p>}
         <button className="btn" type="submit" disabled={!email}>Enviar mensaje</button>
       </form>
     </details>
@@ -41,7 +41,7 @@ export async function WorkshopNotifications() {
     <form action={updateWorkshopNotifications} className="quote-form">
       <label>Correo del taller<input type="email" name="email" defaultValue={settings.recipient ?? ''} placeholder="pedidos@fdefrancisca.cl" maxLength={254} /></label>
       <label className="notification-toggle"><input type="checkbox" name="enabled" defaultChecked={settings.enabled} /> <span>Avisar cuando ingrese un pedido web</span></label>
-      {!customerDeliveryEnabled() && <p>Preview redirige los avisos al buzón de prueba.</p>}
+      {!customerDeliveryEnabled() && <p>Preview limita los avisos según su configuración de pruebas.</p>}
       <button className="btn" type="submit">Guardar avisos</button>
     </form>
   </details>;

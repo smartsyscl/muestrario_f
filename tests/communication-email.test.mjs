@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { communicationEmail } from '../app/communication-email.ts';
-import { customerDeliveryEnabled, validEmail } from '../app/email-policy.ts';
+import { validEmail, previewRecipientAllowed } from '../app/email-policy.ts';
 
 test('mensaje manual escapa HTML y conserva saltos de línea', () => {
   const email = communicationEmail('custom', { folio: 25, subject: '<Hola>', body: 'Uno\n<script>alert(1)</script>' }, 'id', 'https://example.com');
@@ -32,4 +32,19 @@ test('valida direcciones de prueba', () => {
   assert.equal(validEmail('test@example.com'), true);
   assert.equal(validEmail('test@example.com\nBcc:other@example.com'), false);
   assert.equal(validEmail(undefined), false);
+});
+
+test('lista de Preview autoriza solo direcciones explícitas y falla cerrada', () => {
+  const env = { ...process.env };
+  try {
+    process.env.VERCEL_ENV = 'preview';
+    process.env.EMAIL_DELIVERY_MODE = 'allowlist';
+    process.env.EMAIL_ALLOWED_TO = 'fran@example.com, test@example.com';
+    assert.equal(previewRecipientAllowed('FRAN@example.com'), true);
+    assert.equal(previewRecipientAllowed('other@example.com'), false);
+    process.env.EMAIL_ALLOWED_TO += ',invalid';
+    assert.equal(previewRecipientAllowed('fran@example.com'), false);
+    process.env.VERCEL_ENV = 'production';
+    assert.equal(previewRecipientAllowed('fran@example.com'), false);
+  } finally { process.env = env; }
 });

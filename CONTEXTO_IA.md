@@ -18,6 +18,11 @@ Tienda chilena de lámparas personalizadas y panel privado de un taller. El clie
 
 ### Comunicación con clientes y avisos del taller
 
+Preview admite `EMAIL_DELIVERY_MODE=allowlist` y `EMAIL_ALLOWED_TO` con
+direcciones separadas por comas. Solo esas direcciones reciben envíos reales;
+el resto se redirige a `EMAIL_TEST_TO`. Una lista inválida detiene los envíos.
+Revisar la cola antes de cambiar el modo. No usar `customer` para esta prueba.
+
 El procesamiento posterior a cada evento atiende hasta diez mensajes de la cola.
 El panel muestra pendientes disponibles de inmediato y permite procesarlos.
 En Preview los destinatarios siguen sujetos a EMAIL_TEST_TO salvo activación explícita.
