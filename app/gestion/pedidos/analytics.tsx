@@ -59,13 +59,18 @@ export async function Analytics({ params }: { params: Params }) {
         (SELECT production_stage,count(*) AS n FROM public.orders
          WHERE production_stage IN ('queued','making','ready') GROUP BY production_stage) a) AS stages`, [unit]);
   const { rows: models } = await database().query<{ model: string; n: string }>(`
-    SELECT coalesce(lamp_variant->>'modelName', requested_size, 'Sin modelo') AS model, count(*) AS n
-    FROM public.orders WHERE production_stage IS NOT NULL
+    SELECT coalesce(product->'variant'->>'modelName', lamp_variant->>'modelName', requested_size, 'Sin modelo') AS model, count(*) AS n
+    FROM public.orders
+    CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(lamp_variant->'items')='array'
+      THEN lamp_variant->'items' ELSE '[{}]'::jsonb END) product
+    WHERE production_stage IS NOT NULL
       AND deposited_on >= date_trunc($1, now() AT TIME ZONE 'America/Santiago')::date
     GROUP BY 1 ORDER BY count(*) DESC, 1 LIMIT 8`, [unit]);
   const { rows: tones } = await database().query<{ name: string; n: string }>(`
     SELECT tone->>'nombre' AS name, count(*) AS n FROM public.orders
-    CROSS JOIN LATERAL jsonb_array_elements(tones) tone
+    CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(lamp_variant->'items')='array'
+      THEN lamp_variant->'items' ELSE jsonb_build_array(jsonb_build_object('tones',tones)) END) product
+    CROSS JOIN LATERAL jsonb_array_elements(product->'tones') tone
     WHERE production_stage IS NOT NULL
       AND deposited_on >= date_trunc($1, now() AT TIME ZONE 'America/Santiago')::date
     GROUP BY 1 ORDER BY count(*) DESC, 1 LIMIT 8`, [unit]);

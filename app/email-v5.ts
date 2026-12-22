@@ -9,6 +9,8 @@ export type EmailData = {
   deposit_due?: number | null;
   balance_received?: number | null;
   payment_token?: string | null;
+  product_count?: number;
+  products?: { variant: { name: string; modelName: string }; tones: { nombre: string }[] }[] | null;
 };
 
 const escape = (s: string) => s.replace(/[&<>"']/g, c => ({

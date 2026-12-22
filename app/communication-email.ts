@@ -5,7 +5,9 @@ const escape = (value: string) => value.replace(/[&<>"']/g, c => ({
 export type CommunicationData = {
   folio: string | number; subject?: string; body?: string;
   customer_name?: string; customer_email?: string | null; customer_phone?: string | null;
-  created?: string; lamp?: { modelName?: string; name?: string; size?: string } | null;
+  created?: string; lamp?: { modelName?: string; name?: string; size?: string; items?: {
+    variant: { modelName: string; name: string; size: string }; tones: { nombre: string }[];
+  }[] } | null;
   requested_size?: string | null; tones?: { nombre?: string }[];
   delivery_info?: { method?: string; region?: string; commune?: string; address?: string } | null;
   paid?: number;
@@ -23,8 +25,10 @@ export function communicationEmail(kind: string, data: CommunicationData, orderI
     ['Cliente', data.customer_name ?? ''],
     ['Teléfono', data.customer_phone ?? ''],
     ['Correo', data.customer_email ?? ''],
-    ['Producto', [data.lamp?.modelName, data.lamp?.name, data.lamp?.size, data.requested_size].filter(Boolean).join(' · ')],
-    ['Tonos', (data.tones ?? []).map(t => t.nombre).filter(Boolean).join(', ')],
+    ['Producto', data.lamp?.items ? data.lamp.items.map((item, i) =>
+      `${i + 1}. ${item.variant.modelName} · ${item.variant.name} · ${item.variant.size} — ${item.tones.map(t => t.nombre).join(', ')}`).join(' / ')
+      : [data.lamp?.modelName, data.lamp?.name, data.lamp?.size, data.requested_size].filter(Boolean).join(' · ')],
+    ['Tonos', data.lamp?.items ? '' : (data.tones ?? []).map(t => t.nombre).filter(Boolean).join(', ')],
     ['Entrega', delivery?.method === 'pickup' ? 'Retiro en el taller' : delivery?.method === 'shipping'
       ? [delivery.address, delivery.commune, delivery.region].filter(Boolean).join(', ') : 'Por coordinar'],
     ['Monto pagado', data.paid == null ? 'Sin información' : data.paid > 0

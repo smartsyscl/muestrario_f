@@ -3,6 +3,7 @@ import { displayDate, labels } from './workshop';
 import { SaveButton } from './save-button';
 import { formatClp } from '../../lamparas';
 import { ToneEditor } from './tone-editor';
+import type { CartProduct } from '../../cart';
 
 export type Production = {
   id: string;
@@ -130,10 +131,12 @@ function OrderHistory({ events }: { events: Production['history'] }) {
 
 export function ProductionForm({
   order: o,
-  total
+  total,
+  products
 }: {
   order: Production;
   total: number | null;
+  products?: CartProduct[];
 }) {
   const stage = o.production_stage;
   const expected = total === null ? 0 : Math.ceil((o.deposit_on_item ? o.item_clp! : total) / 2);
@@ -317,7 +320,16 @@ export function ProductionForm({
           )}
         </>
       )}
-      {editable && (!o.cutoff || o.today <= o.cutoff) && (
+      {editable && (!o.cutoff || o.today <= o.cutoff) && products?.map((item, index) =>
+        <details key={index} className="color-disclosure">
+          <summary>Cambiar colores · {index + 1}. {item.variant.name}</summary>
+          <form className="quote-form" action={updateWorkshop}>
+            {hidden('cart-colors')}
+            <input type="hidden" name="index" value={index} />
+            <ToneEditor key={o.id + ':' + o.revision + ':' + index} initial={item.tones} />
+          </form>
+        </details>)}
+      {editable && !products && (!o.cutoff || o.today <= o.cutoff) && (
         <details className="color-disclosure">
           <summary>Cambiar colores</summary>
           <form className="quote-form" action={updateWorkshop}>

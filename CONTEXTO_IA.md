@@ -345,6 +345,16 @@ La tienda abre `/checkout` con modelo y códigos de tonos validados. El resumen 
 
 Tipos, 29 pruebas y compilación webpack aprobados. La prueba HTTP local no pudo conectar desde la herramienta. Pendiente comprobar navegación y presentación en Preview, especialmente en iPhone.
 
+### Carrito de lámparas personalizadas
+
+El catálogo permite agregar hasta 10 lámparas, editar tonos y modelo, duplicar y quitar desde un carrito lateral. En móvil ocupa la pantalla. El checkout agrupa las selecciones en un folio, un abono del 50 % sobre las lámparas y un despacho al saldo. Las cotizaciones a medida siguen por separado. Los precios se reconstruyen en el servidor.
+
+Los pedidos múltiples conservan cada selección en `lamp_variant.items`. El taller muestra y permite editar los tonos de cada lámpara. Fabricación y entrega avanzan juntas por folio. Las analíticas cuentan modelos y tonos por lámpara.
+
+Tras desplegar el código, aplicar una vez `db/migrations/021_cart_email_snapshots.sql` en Neon de Preview antes de probar correos múltiples. La migración cambia la versión de nuevos eventos y conserva los ya encolados. No modifica pedidos existentes. Pendiente verificar el flujo real en Preview con dos lámparas y pago sandbox.
+
+Tipos, pruebas y compilación webpack verificados. El navegador no pudo conectar al servidor local, por lo que falta la revisión visual del nuevo carrito en Preview.
+
 ## Antes de producción
 
 Comprobar el flujo administrativo de extremo a extremo, estados pendientes y reintentos reales, manejo de reembolsos y contracargos, protección de sesión y acciones, límites de solicitudes, secretos, privacidad de logs, permisos de Neon, copias y recuperación. Verificar tarifas definitivas, conciliación y credenciales de producción. La salida a producción requiere trabajo de código para separar pruebas y cobros reales y autorización del dueño. No basta con cambiar una variable.

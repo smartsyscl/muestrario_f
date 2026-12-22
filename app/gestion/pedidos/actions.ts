@@ -140,6 +140,7 @@ export async function updateWorkshop(form: FormData) {
       previous = 'delivery_date::text';
       event = 'Entrega reprogramada';
       break;
+    case 'cart-colors':
     case 'colors': {
       const codes = String(form.get('codes') ?? '')
         .trim()
@@ -153,10 +154,26 @@ export async function updateWorkshop(form: FormData) {
         tones.some((t) => !t)
       )
         redirect(path + 'datos');
+      if (action === 'cart-colors') {
+        const index = String(form.get('index') ?? '');
+        if (!/^[0-9]$/.test(index)) redirect(path + 'datos');
+        value = JSON.stringify({ index, tones });
+        assignment = `lamp_variant=jsonb_set(lamp_variant,ARRAY['items',($3::text::jsonb->>'index'),'tones'],
+          $3::text::jsonb->'tones',false),
+          tones=CASE WHEN $3::text::jsonb->>'index'='0' THEN $3::text::jsonb->'tones' ELSE tones END,
+          pattern=CASE WHEN $3::text::jsonb->>'index'='0' THEN
+            CASE WHEN jsonb_array_length($3::text::jsonb->'tones')=1 THEN 'solid' ELSE 'vertical-stripes' END ELSE pattern END`;
+        condition = `jsonb_typeof(lamp_variant->'items')='array'
+          AND jsonb_array_length(lamp_variant->'items') > ($3::text::jsonb->>'index')::int
+          AND production_stage IS DISTINCT FROM 'delivered' AND (color_deadline IS NULL OR color_deadline >= ${todaySql})`;
+        previous = 'lamp_variant::text';
+        event = 'Cambio de colores sin costo';
+        break;
+      }
       value = JSON.stringify(tones);
       assignment =
         "tones=$3::text::jsonb, pattern=CASE WHEN jsonb_array_length($3::text::jsonb)=1 THEN 'solid' ELSE 'vertical-stripes' END";
-      condition = `production_stage IS DISTINCT FROM 'delivered' AND (color_deadline IS NULL OR color_deadline >= ${todaySql})`;
+      condition = `lamp_variant->'items' IS NULL AND production_stage IS DISTINCT FROM 'delivered' AND (color_deadline IS NULL OR color_deadline >= ${todaySql})`;
       previous = 'tones::text';
       event = 'Cambio de colores sin costo';
       break;

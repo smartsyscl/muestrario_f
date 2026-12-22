@@ -5,6 +5,7 @@ import { emailAssetOrigin, orderEmailHtml, orderEmailHtmlV3, orderEmailHtmlV4 } 
 import { emailTemplates } from './email-content';
 import { orderEmailV5, type EmailData } from './email-v5';
 import { orderEmailV6 } from './email-v6';
+import { orderEmailV7 } from './email-v7';
 import { customerDeliveryEnabled, validEmail, previewAllowedAddresses, namedSender } from './email-policy';
 import { communicationEmail } from './communication-email';
 
@@ -34,6 +35,7 @@ function message(row: EmailRow) {
   if (row.template === 'custom' || row.template === 'workshop_new') {
     return communicationEmail(row.template, row.data, row.order_id, emailAssetOrigin());
   }
+  if (row.template_version === 7) return orderEmailV7(row.template, row.data, emailAssetOrigin());
   if (row.template_version === 6) return orderEmailV6(row.template, row.data, emailAssetOrigin());
   if (row.template_version === 5) return orderEmailV5(row.template, row.data, emailAssetOrigin());
   const [title, body] = emailTemplates[row.template];

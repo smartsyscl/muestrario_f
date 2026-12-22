@@ -4,6 +4,8 @@ import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { formatClp, models, variants } from './lamparas';
 import styles from './model-picker.module.css';
+import CartDrawer from './cart-drawer';
+import { CART_LIMIT, readCart, saveCart, type CartEntry } from './cart';
 
 type Tone = {
   codigo: string;
@@ -85,13 +87,15 @@ function ModelPicker({ variantId, setVariant }: {
   );
 }
 
-function Studio({ tones, mobile = false, remove, variantId, setVariant, quote }: {
+function Studio({ tones, mobile = false, remove, variantId, setVariant, quote, editing, cancelEdit }: {
   tones: Tone[];
   mobile?: boolean;
   remove: (tone: Tone) => void;
   variantId: string;
   setVariant: (value: string) => void;
   quote: () => void;
+  editing: boolean;
+  cancelEdit: () => void;
 }) {
   const headingId = mobile ? 'simulacion-movil' : 'simulacion';
   const variant = variants.find(item => item.id === variantId);
@@ -145,8 +149,9 @@ function Studio({ tones, mobile = false, remove, variantId, setVariant, quote }:
           <button type="button" className="btn quote-button" onClick={quote}
             disabled={!tones.length || !variantId}
             aria-describedby={!tones.length || !variantId ? headingId + '-requisitos' : undefined}>
-            {variantId === 'custom' ? 'Solicitar cotización' : 'Revisar pedido'}
+            {variantId === 'custom' ? 'Solicitar cotización' : editing ? 'Guardar cambios' : 'Agregar al carrito'}
           </button>
+          {editing && <button type="button" className="link-btn" onClick={cancelEdit}>Cancelar edición</button>}
           {(!tones.length || !variantId) && (
             <p id={headingId + '-requisitos'}>
               {!tones.length && !variantId ? 'Elige un modelo y al menos un tono para continuar.'
@@ -167,6 +172,9 @@ export default function Catalog({ colors }: { colors: Tone[] }) {
   const [query, setQuery] = useState('');
   const [notice, setNotice] = useState({ text: '', visible: false });
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [cart, setCart] = useState<CartEntry[]>([]);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const previewButton = useRef<HTMLButtonElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -181,6 +189,21 @@ export default function Catalog({ colors }: { colors: Tone[] }) {
 
   useEffect(() => {
     try {
+      const savedCart = readCart();
+      setCart(savedCart);
+      if (new URLSearchParams(window.location.search).get('carrito') === '1') setCartOpen(true);
+      const editId = new URLSearchParams(window.location.search).get('editar');
+      const entry = savedCart.find(item => item.id === editId);
+      if (entry) {
+        setEditing(entry.id);
+        setVariant(entry.variantId);
+        setCodes(entry.codes);
+        if (matchMedia(mobileQuery).matches) {
+          setPreviewOpen(true);
+          dialog.current?.showModal();
+        }
+        return;
+      }
       const selectedModel = new URLSearchParams(window.location.search).get('modelo');
       if (selectedModel && (selectedModel === 'custom' || variants.some(item => item.id === selectedModel))) setVariant(selectedModel);
       const selectedTones = new URLSearchParams(window.location.search).get('tonos');
@@ -198,6 +221,12 @@ export default function Catalog({ colors }: { colors: Tone[] }) {
       // An invalid or unavailable local store does not block selection.
     }
   }, [colors]);
+
+  useEffect(() => {
+    const restoreCart = () => setCart(readCart());
+    window.addEventListener('pageshow', restoreCart);
+    return () => window.removeEventListener('pageshow', restoreCart);
+  }, []);
 
   useEffect(() => {
     const media = matchMedia(mobileQuery);
@@ -241,10 +270,25 @@ export default function Catalog({ colors }: { colors: Tone[] }) {
   }
 
   const quote = () => {
+    if (editing && variantId === 'custom') { announce('Las cotizaciones especiales se solicitan por separado.'); return; }
+    if (variantId !== 'custom') {
+      if (!editing && cart.length >= CART_LIMIT) { announce('El carrito admite hasta 10 lámparas.'); return; }
+      const entry = { id: editing ?? crypto.randomUUID(), variantId, codes: [...codes] };
+      const next = editing ? cart.map(item => item.id === editing ? entry : item) : [...cart, entry];
+      setCart(next);
+      saveCart(next);
+      setEditing(null);
+      if (editing) window.history.replaceState(null, '', '/');
+      if (dialog.current?.open) dialog.current.close();
+      setCartOpen(true);
+      return;
+    }
     const params = new URLSearchParams({ modelo: variantId, tonos: codes.join(',') });
     window.location.assign('/checkout?' + params.toString());
   };
-  const studioProps = { tones, remove: toggleTone, variantId, setVariant, quote };
+  function changeCart(next: CartEntry[]) { setCart(next); saveCart(next); }
+  const studioProps = { tones, remove: toggleTone, variantId, setVariant, quote, editing: !!editing,
+    cancelEdit: () => { setEditing(null); window.history.replaceState(null, '', '/'); } };
   const toast = <p className={notice.visible ? 'toast show' : 'toast'} role="status" aria-atomic="true">{notice.text}</p>;
 
   return (
@@ -255,6 +299,12 @@ export default function Catalog({ colors }: { colors: Tone[] }) {
             <div className="brand-monogram" aria-hidden="true"><img src="/img/logo_f.png" alt="" /></div>
             <span className="brand-kicker">F de Francisca</span>
           </div>
+          <button className="cart-trigger" type="button" aria-haspopup="dialog" onClick={() => setCartOpen(true)}>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 4h2l2.5 11h11l2-8H6" /><circle cx="9" cy="19" r="1.5" /><circle cx="18" cy="19" r="1.5" />
+            </svg>
+            Carrito <span>{cart.length}</span>
+          </button>
           <button ref={previewButton} className="preview-button" type="button" aria-haspopup="dialog"
             aria-label={`Ver lámpara, ${tones.length} de ${maxTones} tonos seleccionados`}
             aria-controls="previewDialog" onClick={() => {
@@ -362,6 +412,13 @@ export default function Catalog({ colors }: { colors: Tone[] }) {
         {previewOpen && <Studio {...studioProps} mobile />}
         {previewOpen && toast}
       </dialog>
+      <CartDrawer open={cartOpen} entries={cart} close={() => setCartOpen(false)}
+        remove={id => changeCart(cart.filter(item => item.id !== id))}
+        duplicate={id => {
+          const item = cart.find(entry => entry.id === id);
+          if (item && cart.length < CART_LIMIT) changeCart([...cart, { ...item, id: crypto.randomUUID() }]);
+        }}
+        edit={id => window.location.assign('/?editar=' + encodeURIComponent(id) + '#simulacion')} />
       {!previewOpen && toast}
     </>
   );

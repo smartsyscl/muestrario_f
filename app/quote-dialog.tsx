@@ -6,13 +6,16 @@ import { communesFor, deliveryFee, regions } from './delivery';
 import { formatClp, variants } from './lamparas';
 import ActionFeedback from './action-feedback';
 import { normalizeChileanMobile } from './chilean-mobile';
+import { readCart, saveCart, type CartProduct } from './cart';
+import LampThumb from './lamp-thumb';
 
-export default function CheckoutForm({ paymentsEnabled, sandbox, shippingAvailable, variantId, tones }: {
+export default function CheckoutForm({ paymentsEnabled, sandbox, shippingAvailable, variantId, tones, products }: {
   paymentsEnabled: boolean;
   sandbox: boolean;
   shippingAvailable: boolean;
   variantId: string;
   tones: { codigo: string; nombre: string; hex: string }[];
+  products?: CartProduct[];
 }) {
   const [method, setMethod] = useState('pickup');
   const [region, setRegion] = useState('');
@@ -41,13 +44,14 @@ export default function CheckoutForm({ paymentsEnabled, sandbox, shippingAvailab
   }, [payOrder]);
   const [copyStatus, setCopyStatus] = useState('');
   const confirmationTitle = useRef<HTMLHeadingElement>(null);
-  const catalogReturn = '/muestrario?' + new URLSearchParams({ modelo: variantId, tonos: tones.map(t => t.codigo).join(',') });
+  const catalogReturn = products ? '/muestrario?carrito=1' : '/muestrario?' + new URLSearchParams({ modelo: variantId, tonos: tones.map(t => t.codigo).join(',') });
+  const variant = variants.find(item => item.id === variantId);
+  const itemPrice = products ? products.reduce((sum, item) => sum + item.variant.price, 0) : (variant?.price ?? 0);
   useEffect(() => {
     if (orderId) confirmationTitle.current?.focus();
   }, [orderId]);
   const attempt = useRef<{ payload: string; key: string } | null>(null);
   const pending = useRef(false);
-  const variant = variants.find(item => item.id === variantId);
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -67,6 +71,7 @@ export default function CheckoutForm({ paymentsEnabled, sandbox, shippingAvailab
       delivery: method === 'pickup' ? { method } : { method, region: data.get('region'), commune: data.get('commune'), address: data.get('address') },
       variantId,
       codes: tones.map(tone => tone.codigo),
+      ...(products ? { items: products.map(item => ({ variantId: item.variant.id, codes: item.tones.map(t => t.codigo) })) } : {}),
       ...(variantId === 'custom' ? { requestedSize: String(data.get('size')).trim() } : {})
     });
     if (attempt.current?.payload !== payload) attempt.current = { payload, key: crypto.randomUUID() };
@@ -82,6 +87,11 @@ export default function CheckoutForm({ paymentsEnabled, sandbox, shippingAvailab
       });
       const result = await response.json();
       if (response.ok && typeof result.orderId === 'string') {
+        if (products) {
+          const current = readCart();
+          const selected = products.map(item => ({ variantId: item.variant.id, codes: item.tones.map(t => t.codigo) }));
+          if (JSON.stringify(current.map(({ variantId, codes }) => ({ variantId, codes }))) === JSON.stringify(selected)) saveCart([]);
+        }
         autoPay.current = result.checkout === true;
         setPayOrder(result.checkout ? result.orderId : '');
         setCustomReceipt(variantId === 'custom');
@@ -152,7 +162,20 @@ export default function CheckoutForm({ paymentsEnabled, sandbox, shippingAvailab
               <Link className="checkout-back" href={catalogReturn}>← Volver a la lámpara</Link>
             </header>
             <div className="quote-layout">
-              <section className="quote-summary" aria-labelledby="quote-summary-title">
+              {products ? <section className="quote-summary" aria-labelledby="cart-summary-title">
+                <p className="checkout-eyebrow">Tu selección</p>
+                <h2 id="cart-summary-title">{products.length} {products.length === 1 ? 'lámpara' : 'lámparas'}</h2>
+                <ul className="checkout-products">{products.map((item, index) => <li key={index}>
+                  <LampThumb model={item.variant.modelId} tones={item.tones} />
+                  <strong>{item.variant.name} · {formatClp.format(item.variant.price)}</strong>
+                  <p>{item.variant.modelName} · {item.variant.size}</p>
+                  <p>{item.tones.map(t => t.nombre).join(', ')}</p>
+                </li>)}</ul>
+                <div className="checkout-deposit"><span>Abono estimado · 50 %</span><strong>{formatClp.format(Math.ceil(itemPrice / 2))}</strong></div>
+                <div className="quote-total"><span>Subtotal lámparas</span><strong>{formatClp.format(itemPrice)}</strong></div>
+                <div className="quote-total"><span>{method === 'pickup' ? 'Retiro en el taller' : 'Despacho'}</span><strong>{formatClp.format(fee)}</strong></div>
+                <div className="quote-total"><span>Total estimado</span><strong>{formatClp.format(itemPrice + fee)}</strong></div>
+              </section> : <section className="quote-summary" aria-labelledby="quote-summary-title">
                 <p className="checkout-eyebrow">Tu selección</p>
                 <div className="quote-swatches" aria-hidden="true">
                   {tones.map(tone => <span key={tone.codigo} style={{ backgroundColor: tone.hex }} />)}
@@ -177,7 +200,7 @@ export default function CheckoutForm({ paymentsEnabled, sandbox, shippingAvailab
                   <div className="quote-total"><span>{method === 'pickup' ? 'Retiro en el taller' : sandbox ? 'Despacho de prueba' : 'Despacho'}</span><strong>{formatClp.format(fee)}</strong></div>
                   {variant && <div className="quote-total"><span>Total estimado</span><strong>{formatClp.format(variant.price + fee)}</strong></div>}
                 </div>
-              </section>
+              </section>}
               <form className="quote-form" onSubmit={send}>
                 <div className="checkout-form-heading">
                   <h3>Datos de contacto</h3>
@@ -220,7 +243,7 @@ export default function CheckoutForm({ paymentsEnabled, sandbox, shippingAvailab
                   <label>Dirección de entrega<input name="address" autoComplete="street-address" placeholder="Calle, número y departamento o casa" required maxLength={250} /></label>
                 </>}
                 {variant && <div className="checkout-balance" aria-live="polite">
-                  <span>Saldo final con entrega</span><strong>{formatClp.format(Math.floor(variant.price / 2) + fee)}</strong>
+                  <span>Saldo final con entrega</span><strong>{formatClp.format(Math.floor(itemPrice / 2) + fee)}</strong>
                 </div>}
                 <p className="quote-note">{variant ? (paymentsEnabled ? 'Al continuar, guardaremos tu pedido y abriremos Mercado Pago' + (sandbox ? ' en modo de prueba.' : ' para pagar el abono.') : 'El pago en línea está deshabilitado en este despliegue. El taller te contactará para coordinar el abono.') : 'Revisaremos las medidas y te enviaremos el precio y el abono antes de fabricar.'}</p>
                 {error && <p className="quote-error" role="alert">{error}</p>}

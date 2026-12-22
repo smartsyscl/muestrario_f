@@ -1,4 +1,4 @@
-import { orderEmailV5, type EmailData } from './email-v5';
+import { orderEmailV5, type EmailData } from './email-v5.ts';
 
 export function orderEmailV6(kind: string, data: EmailData, origin: string) {
   const email = orderEmailV5(kind, data, origin);

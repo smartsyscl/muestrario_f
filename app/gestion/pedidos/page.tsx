@@ -30,6 +30,7 @@ import Link from 'next/link';
 import './workshop.css';
 import { refreshOrderBalance } from '../../balance-payments';
 import styles from './access.module.css';
+import type { CartProduct } from '../../cart';
 
 type Order = Production & {
   id: string;
@@ -42,6 +43,7 @@ type Order = Production & {
     name: string;
     size: string;
     price: number;
+    items?: CartProduct[];
   } | null;
   requested_size: string | null;
   tones: { codigo: string; nombre: string; hex: string }[];
@@ -311,9 +313,15 @@ export default async function OrdersPage({
                   </details>}
                 </dd>
                 {order.delivery && <><dt>Entrega</dt><dd>{order.delivery.method === 'pickup' ? 'Retiro en el taller' : [order.delivery.address, order.delivery.commune, order.delivery.region].join(', ')}</dd></>}
-                <dt>Lámpara</dt>
+                <dt>{order.lamp_variant?.items ? 'Lámparas' : 'Lámpara'}</dt>
                 <dd>
-                  {order.lamp_variant
+                  {order.lamp_variant?.items ? <ul className="checkout-products">
+                    {order.lamp_variant.items.map((item, index) => <li key={index}>
+                      <strong>{item.variant.modelName} · {item.variant.name}</strong>
+                      <p>{item.variant.size} · {formatClp.format(item.variant.price)}</p>
+                      <p>{item.tones.map(t => t.nombre + ' #' + t.codigo).join(', ')}</p>
+                    </li>)}
+                  </ul> : order.lamp_variant
                     ? `${order.lamp_variant.modelName} · ${order.lamp_variant.name} · ${order.lamp_variant.size}`
                     : (order.requested_size ?? 'Sin modelo especificado')}
                 </dd>
@@ -324,7 +332,7 @@ export default async function OrdersPage({
                   </>
                 )}
               </dl>
-              <h3>Tonos en orden</h3>
+              {!order.lamp_variant?.items && <><h3>Tonos en orden</h3>
               <ol className="management-tones">
                 {order.tones.map((tone) => (
                   <li key={tone.codigo}>
@@ -336,7 +344,7 @@ export default async function OrdersPage({
                     {tone.nombre} · #{tone.codigo}
                   </li>
                 ))}
-              </ol>
+              </ol></>}
             </section>
             <CustomerCommunication id={order.id} email={order.customer_email} />
             <section className="management-card" aria-labelledby="total-title">
@@ -358,7 +366,7 @@ export default async function OrdersPage({
               ) : (
                 <dl>
                   {order.delivery && <><dt>Entrega</dt><dd>{order.delivery.method === 'pickup' ? 'Retiro en el taller' : [order.delivery.address, order.delivery.commune, order.delivery.region].join(', ')}</dd></>}
-                <dt>Lámpara</dt>
+                <dt>{order.lamp_variant?.items ? 'Lámparas' : 'Lámpara'}</dt>
                   <dd>{formatClp.format(price!)} CLP</dd>
                   <dt>Despacho</dt>
                   <dd>{formatClp.format(shipping!)} CLP</dd>
@@ -376,7 +384,7 @@ export default async function OrdersPage({
               )}
             </section>
             {order.online && !order.production_stage && <DepositSync references={order.id + ':' + order.state} />}
-            <ProductionForm order={order} total={total} />
+            <ProductionForm order={order} total={total} products={order.lamp_variant?.items} />
           </div>
         )}
       </div>
