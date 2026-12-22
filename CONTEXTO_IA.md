@@ -46,6 +46,10 @@ Tipos, 26 pruebas y compilación webpack aprobados. Se probó la recuperación y
 
 Mi cuenta comparte la estructura y colores del dashboard. Se mantienen las transiciones, el movimiento reducido y la entrada animada de recuperación y del menú del cliente. Falta validar visualmente en móvil.
 
+### Comunicación compacta
+
+El módulo de mensajes tiene apertura animada, destinatario destacado y respeta movimiento reducido. Tipos y 26 pruebas aprobados. Pendiente revisión visual en Preview.
+
 ## Punto exacto de reanudación
 
 ### Seguridad del retorno de pago

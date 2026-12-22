@@ -1568,6 +1568,28 @@ body:has(.work-desk) {
 .rank-track { display: block; background: #f0e4e7; border-radius: 99px; height: .5rem; margin-top: .35rem; }
 .rank-track i { display: block; height: 100%; background: #a65e80; border-radius: inherit; }
 .account-header-actions, .account-link { display: flex; align-items: center; gap: .55rem; }
+.communication-card h2 { margin-bottom: .8rem; }
+.communication-compose { border: 1px solid var(--line); border-radius: .85rem; background: #fffcfa; }
+.communication-compose summary {
+  display: flex; align-items: center; gap: .8rem; padding: .8rem; cursor: pointer; list-style: none;
+}
+.communication-compose summary::-webkit-details-marker { display: none; }
+.compose-icon { display: grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: .7rem; background: #f5dae4; color: #713353; }
+.communication-compose summary strong, .communication-compose summary small { display: block; }
+.communication-compose summary small, .compose-hint, .compose-recipient small { color: #675a55; }
+.compose-chevron { margin-left: auto; flex: none; }
+.compose-form { padding: 1rem; border-top: 1px solid var(--line); }
+.compose-recipient { display: grid; gap: .2rem; overflow-wrap: anywhere; }
+.compose-hint { font-size: .85rem; }
+.compose-form .btn { justify-self: start; }
+.communication-compose summary:focus-visible { outline: 3px solid #713353; outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .compose-chevron { transition: transform 200ms ease; }
+  .communication-compose[open] .compose-chevron { transform: rotate(180deg); }
+  .communication-compose[open] .compose-form { animation: workshop-appear 220ms ease-out; }
+  .communication-compose summary { transition: background-color 160ms ease; }
+  .communication-compose summary:hover { background-color: #f8edf1; }
+}
 .account-link { min-height: 44px; color: inherit; text-decoration: none; font-weight: 650; }
 .account-link img, .account-avatar { border-radius: 50%; object-fit: cover; }
 .account-page { max-width: 42rem; margin: 0 auto; padding: clamp(1rem, 4vw, 2.5rem); display: grid; gap: 1rem; }
