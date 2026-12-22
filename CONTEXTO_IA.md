@@ -382,3 +382,5 @@ Se verificó visualmente la portada inicial en Preview a tamaño de escritorio y
 Se reemplazó el fondo texturizado del blog por superficies continuas de papel. Los filtros se ajustan en varias filas sin recortar el foco y la búsqueda oculta correctamente su etiqueta accesible. La búsqueda y las categorías filtran localmente, conservan la URL y responden al historial del navegador. Se incorporaron transiciones breves, indicadores de navegación, esqueletos de carga y estado de guardado en el panel. Se respeta la preferencia de movimiento reducido.
 
 Tipos, 35 pruebas y compilación webpack aprobados. Pendiente revisar las interacciones en Preview.
+
+En Preview se verificaron el fondo, el estado de categoría, búsqueda, historial y lectura de un artículo publicado. Se observó el esqueleto durante la navegación.
