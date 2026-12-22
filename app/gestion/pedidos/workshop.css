@@ -1698,3 +1698,18 @@ body:has(.work-desk) {
   color: #713353; padding: .5rem .7rem; font-weight: 600; border-radius: .5rem;
 }
 .account-menu-panel .account-logout:hover { background: #f5dae4; }
+
+.filter-results { min-height: 2.5rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .ledger-filters a { transition: background-color 180ms ease, color 180ms ease; }
+  .filter-results { transition: opacity 160ms ease; }
+  .filter-results[aria-busy="true"] { opacity: .55; }
+  .filter-results-content { animation: filter-arrive 240ms ease-out; }
+  @keyframes filter-arrive {
+    from { opacity: .25; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .work-desk .btn, .work-nav a, .account-logout {
+    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+  }
+}

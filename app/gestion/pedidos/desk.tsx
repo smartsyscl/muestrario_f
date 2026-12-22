@@ -2,6 +2,7 @@ import { paymentStageSql } from '../../payment-stage';
 import { DepositSync } from './deposit-sync';
 import { mpEnabled } from '../../mercadopago';
 import Link from 'next/link';
+import OrderFilters from './order-filters';
 import { ManualEntry } from './nuevo/form';
 import Form from 'next/form';
 import { StageBadge } from './stage';
@@ -204,30 +205,11 @@ export async function Desk({ params }: { params: Params }) {
           </label>
           <button className="btn">Buscar pedidos</button>
         </Form>
-        <nav className="ledger-filters" aria-label="Filtrar por estado">
-          {Object.entries({ '': 'Todos', ...labels }).map(([key, label]) => (
-            <Link
-              key={key}
-              aria-current={key === state ? 'page' : undefined}
-              href={
-                base +
-                '?' +
-                new URLSearchParams({
-                  vista: 'pedidos',
-                  q: search,
-                  estado: key
-                })
-              }
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
-        <OrderTable
-          title="Pedidos"
-          items={items.slice(0, 20)}
-          empty="No hay pedidos con esta búsqueda."
-        />
+        <OrderFilters state={state ?? ''} items={Object.entries({ '': 'Todos', ...labels }).map(([key, label]) => ({
+          key, label, href: base + '?' + new URLSearchParams({ vista: 'pedidos', q: search, estado: key })
+        }))}>
+          <OrderTable title="Pedidos" items={items.slice(0, 20)} empty="No hay pedidos con esta búsqueda." />
+        </OrderFilters>
         {page > 1 && <Link href={pagelink(page - 1)}>Anterior</Link>}{' '}
         {items.length > 20 && <Link href={pagelink(page + 1)}>Siguiente</Link>}
       </section>
