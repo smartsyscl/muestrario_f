@@ -22,10 +22,12 @@ function emailConfiguration() {
   if (!start || !Number.isFinite(Date.parse(start))) return null;
   const production = customerDeliveryEnabled();
   const testTo = process.env.EMAIL_TEST_TO;
-  if (!production && !validEmail(testTo)) return null;
+  if (!production && process.env.EMAIL_DELIVERY_MODE !== 'allowlist' && !validEmail(testTo)) return null;
   const allowed = previewAllowedAddresses();
   if (!production && process.env.EMAIL_DELIVERY_MODE === 'allowlist' && !allowed.length) return null;
-  return { key: process.env.RESEND_API_KEY, from: process.env.EMAIL_FROM, start, testTo: production ? undefined : testTo, allowed };
+  // Preview holds messages for unapproved recipients. Never rewrite the recipient.
+  const recipients = production ? null : allowed.length ? allowed : [testTo!.trim().toLowerCase()];
+  return { key: process.env.RESEND_API_KEY, from: process.env.EMAIL_FROM, start, recipients };
 }
 
 function message(row: EmailRow) {
@@ -78,11 +80,12 @@ export async function deliverEmails(limit = 10) {
     const { rows: [row] } = await db.query<EmailRow>(`WITH candidate AS (
       SELECT id FROM public.transactional_emails
       WHERE sent_at IS NULL AND NOT needs_review AND next_attempt_at <= now() AND created_at >= $1::timestamptz
+        AND ($2::text[] IS NULL OR lower(trim(recipient)) = ANY($2::text[]))
         AND (lease_until IS NULL OR lease_until < now())
       ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1
     ) UPDATE public.transactional_emails e SET lease_until=now()+interval '2 minutes',
       first_attempt_at=coalesce(first_attempt_at,now()), attempts=attempts+1
-      FROM candidate WHERE e.id=candidate.id RETURNING e.*`, [config.start]);
+      FROM candidate WHERE e.id=candidate.id RETURNING e.*`, [config.start, config.recipients]);
     if (!row) break;
     let failure = 'processing';
     try {
@@ -93,7 +96,7 @@ export async function deliverEmails(limit = 10) {
         headers: { Authorization: 'Bearer ' + config.key, 'Content-Type': 'application/json',
           'Idempotency-Key': 'order-email/' + row.id },
         body: JSON.stringify({ from: config.from,
-          to: [config.allowed.includes(row.recipient.trim().toLowerCase()) ? row.recipient : config.testTo ?? row.recipient], ...content })
+          to: [row.recipient], ...content })
       });
       if (!response.ok) {
         failure = 'resend_http_' + response.status;

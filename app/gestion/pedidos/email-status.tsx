@@ -1,5 +1,6 @@
 import { database } from '../../db';
 import { retryEmailQueue } from './actions';
+import { customerDeliveryEnabled } from '../../email-policy';
 
 export async function EmailStatus({ status }: { status?: string }) {
   if (process.env.TRANSACTIONAL_EMAIL_ENABLED !== 'true') return null;
@@ -26,6 +27,7 @@ export async function EmailStatus({ status }: { status?: string }) {
     if (!message && !Number(counts.review) && !Number(counts.delayed) && !Number(counts.pending)) return null;
     return <section className="analytics-card" role="status">
       <h2>Estado de correos</h2>
+      {!customerDeliveryEnabled() && <p>Modo de pruebas activo. Los mensajes para destinatarios no autorizados quedan pendientes.</p>}
       {message && <p>{message}</p>}
       {!!Number(counts.pending) && <p>{counts.pending} listos para procesar.</p>}
       {(Number(counts.review) > 0 || Number(counts.delayed) > 0) &&
