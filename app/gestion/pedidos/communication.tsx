@@ -1,17 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { database } from '../../db';
 import { customerDeliveryEnabled } from '../../email-policy';
-import { updateCustomerEmail, writeCustomerEmail, updateWorkshopNotifications } from './communication-actions';
+import { writeCustomerEmail, updateWorkshopNotifications } from './communication-actions';
 
 export function CustomerCommunication({ id, email }: { id: string; email: string | null }) {
   return <section className="management-card" aria-labelledby="communication-title">
     <h2 id="communication-title">Comunicación con el cliente</h2>
-    <form action={updateCustomerEmail} className="quote-form">
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="previous" value={email ?? ''} />
-      <label>Correo del cliente<input type="email" name="email" defaultValue={email ?? ''} maxLength={254} required /></label>
-      <button className="btn" type="submit">Guardar correo</button>
-    </form>
     <details>
       <summary>Escribir al cliente</summary>
       <form action={writeCustomerEmail} className="quote-form">

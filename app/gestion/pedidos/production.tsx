@@ -160,22 +160,6 @@ export function ProductionForm({
       className="management-card work-detail"
     >
       <h2>{stage ? labels[stage] : 'Producción'}</h2>
-      <details>
-        <summary>Editar Instagram</summary>
-        <form action={updateWorkshop} className="quote-form">
-          {hidden('instagram')}
-          <label>
-            Usuario de Instagram
-            <input
-              name="instagram"
-              defaultValue={o.instagram ?? ''}
-              maxLength={31}
-              required
-            />
-          </label>
-          <SaveButton className="btn">Guardar Instagram</SaveButton>
-        </form>
-      </details>
       {o.online && !stage && (
         <>
         <div className="deposit-state" data-state={o.state} role="status">

@@ -8,6 +8,9 @@
   background: #f3ece8;
   color: var(--ink);
 }
+.recovery { width: min(100%, 26rem); padding: 1.75rem; border-radius: 1rem; background: #fffcfa; }
+.recovery h1 { font-size: 1.75rem; }
+.recovery p { margin-block: .8rem; }
 
 .panel {
   display: grid;

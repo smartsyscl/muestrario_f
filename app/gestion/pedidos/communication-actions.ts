@@ -58,10 +58,10 @@ export async function updateWorkshopNotifications(form: FormData) {
   const enabled = form.get('enabled') === 'on';
   const raw = String(form.get('email') ?? '').trim();
   const address = email.safeParse(raw);
-  if ((enabled || raw) && !address.success) redirect('/gestion/pedidos?resultado=correo_invalido');
+  if ((enabled || raw) && !address.success) redirect('/gestion/cuenta?resultado=correo_invalido');
   try {
     await database().query(`UPDATE public.workshop_notification_settings SET enabled=$1,recipient=$2 WHERE singleton`,
       [enabled, address.success ? address.data : null]);
-  } catch { redirect('/gestion/pedidos?resultado=error'); }
-  redirect('/gestion/pedidos?resultado=avisos_guardados');
+  } catch { redirect('/gestion/cuenta?resultado=error'); }
+  redirect('/gestion/cuenta?resultado=avisos_guardados');
 }

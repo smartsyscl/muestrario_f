@@ -20,7 +20,8 @@ import { Desk, type Params } from './desk';
 import { Analytics } from './analytics';
 import { PaymentAlerts } from './payment-alerts';
 import { EmailStatus } from './email-status';
-import { CustomerCommunication, WorkshopNotifications } from './communication';
+import { CustomerCommunication } from './communication';
+import { ClientSettings } from './client-settings';
 import { ProductionForm, type Production } from './production';
 import { StageTrail } from './stage';
 import { todaySql } from './workshop';
@@ -63,7 +64,8 @@ const messages: Record<string, string> = {
   importe:
     'Ingresa montos enteros en pesos chilenos. El despacho puede ser cero.',
   estado: 'El importe de este pedido ya está confirmado.',
-  error: 'No pudimos guardar el cambio. Intenta nuevamente.'
+  error: 'No pudimos guardar el cambio. Intenta nuevamente.',
+  clave_restaurada: 'Contraseña actualizada. Ingresa nuevamente.'
 };
 
 export default async function OrdersPage({
@@ -98,6 +100,7 @@ export default async function OrdersPage({
                     <Link className={styles.back} href="/gestion/pedidos">Volver al ingreso</Link>
                   </> : <>
                   <p className={styles.intro}>Ingresa a la agenda del taller para gestionar tus pedidos.</p>
+                  {resultado === 'clave_restaurada' && <p role="status">Contraseña actualizada. Ingresa nuevamente.</p>}
                   <form className={styles.form} action={login}>
                     <label>Usuario
                       <input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="gestion" required />
@@ -114,6 +117,7 @@ export default async function OrdersPage({
                     {resultado === 'correo' && <p className={styles.notice} role="alert">No pudimos enviar el código. Revisa Resend y el remitente en Vercel.</p>}
                     <button type="submit">Solicitar código de acceso</button>
                   </form>
+                  <Link className={styles.back} href="/gestion/recuperar">Olvidé mi contraseña</Link>
                   </>}
                 </>
               ) : (
@@ -129,6 +133,8 @@ export default async function OrdersPage({
       </main>
     );
   }
+  const { rows: accountRows } = await database().query<{ has_avatar: boolean }>(
+    'SELECT avatar_webp IS NOT NULL AS has_avatar FROM public.admin_account WHERE singleton');
   const id = z.uuidv4().safeParse(folio);
   let order: Order | undefined;
   let lookupMessage =
@@ -227,15 +233,20 @@ export default async function OrdersPage({
       <div className="work-pane">
         <header className="management-heading">
           <h1>Agenda del taller</h1>
+          <div className="account-header-actions">
+          <Link className="account-link" href="/gestion/cuenta">
+            <img src={accountRows[0]?.has_avatar ? '/gestion/cuenta/foto' : '/img/favicon.png'} width="32" height="32" alt="" />
+            Mi cuenta
+          </Link>
           <form action={logout}>
             <button className="btn" type="submit">
               Cerrar sesión
             </button>
           </form>
+          </div>
         </header>
         {await PaymentAlerts()}
         {await EmailStatus({ status: params.correo })}
-        {!folio && await WorkshopNotifications()}
         {message && <p role="status">{message}</p>}
         {!folio &&
           (await (params.vista === 'analiticas' ? Analytics({ params }) : Desk({ params })).catch(() => (
@@ -252,6 +263,7 @@ export default async function OrdersPage({
                 <h2>Pedido FF-{order.order_number}</h2>
                 <p>{order.customer_name}</p>
               </div>
+              <ClientSettings order={order} />
               <StageTrail
                 key={order.state}
                 stage={order.state}

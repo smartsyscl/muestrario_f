@@ -6,7 +6,8 @@ import { validEmail } from '../email-policy';
 import { newAccessCode } from '../balance-access-crypto';
 import { z } from 'zod';
 
-import { adminConfigurationIssue } from './credentials';
+import { adminConfigurationIssue, validAdminPassword } from './credentials';
+import { checkAdminPassword, hashAdminPassword } from './password';
 
 const cookieName = 'gestion_session';
 const challengeCookie = 'gestion_challenge';
@@ -34,20 +35,41 @@ function challengeDigest(id: string, code: string) {
 const cookieOptions = () => ({ httpOnly: true, secure: process.env.NODE_ENV === 'production',
   sameSite: 'strict' as const, path: '/gestion' });
 
+async function accountPassword() {
+  const { rows } = await database().query<{ password_hash: string | null }>(
+    'SELECT password_hash FROM public.admin_account WHERE singleton');
+  if (!rows[0]) throw new Error('Cuenta no disponible');
+  return rows[0].password_hash;
+}
+
 export async function authorizedAdmin() {
   const password = process.env.ORDER_ADMIN_PASSWORD;
   const session = (await cookies()).get(cookieName)?.value;
   if (!password || configurationIssue() !== null || !session || !/^\d{10}\.[\w-]{43}$/.test(session)) return false;
-  const [expiration, signature] = session.split('.');
-  return Number(expiration) > Math.floor(Date.now() / 1000) && equal(signature, sign(expiration, password));
+  try {
+    const credential = await accountPassword() ?? password;
+    const [expiration, signature] = session.split('.');
+    return Number(expiration) > Math.floor(Date.now() / 1000) && equal(signature, sign(expiration, credential));
+  } catch { return false; }
 }
 
 export async function startAdminSession(username: FormDataEntryValue | null, input: FormDataEntryValue | null) {
   if (!(await allowRequest(await headers(), 'login'))) return 'limitado';
   const password = process.env.ORDER_ADMIN_PASSWORD;
-  if (!password || configurationIssue() !== null || username !== 'gestion' || typeof input !== 'string' || !equal(input, password)) {
-    return 'acceso';
-  }
+  if (!password || configurationIssue() !== null || username !== 'gestion' || typeof input !== 'string' || input.length > 128) return 'acceso';
+  try {
+    const stored = await accountPassword();
+    if (!(stored ? await checkAdminPassword(input, stored) : equal(input, password))) return 'acceso';
+  } catch { return 'base'; }
+  return issueAdminChallenge('login');
+}
+
+export async function requestPasswordReset() {
+  if (configurationIssue() || !(await allowRequest(await headers(), 'login'))) return 'limitado';
+  return issueAdminChallenge('reset');
+}
+
+async function issueAdminChallenge(purpose: 'login' | 'reset') {
   const id = randomUUID();
   const code = newAccessCode();
   const client = await Promise.resolve().then(() => database().connect()).catch(() => null);
@@ -55,12 +77,12 @@ export async function startAdminSession(username: FormDataEntryValue | null, inp
   try {
     await client.query('BEGIN');
     await client.query("SELECT pg_advisory_xact_lock(72638142)");
-    const recent = await client.query("SELECT 1 FROM public.admin_email_challenges WHERE created_at > now()-interval '60 seconds' LIMIT 1");
+    const recent = await client.query("SELECT 1 FROM public.admin_email_challenges WHERE purpose=$1 AND created_at > now()-interval '60 seconds' LIMIT 1", [purpose]);
     if (recent.rowCount) { await client.query('ROLLBACK'); return 'espera'; }
     await client.query("DELETE FROM public.admin_email_challenges WHERE expires_at < now()-interval '1 day'");
-    await client.query("UPDATE public.admin_email_challenges SET consumed_at=now() WHERE consumed_at IS NULL");
-    await client.query(`INSERT INTO public.admin_email_challenges(id,code_digest,expires_at)
-      VALUES($1,$2,now()+interval '10 minutes')`, [id, challengeDigest(id, code)]);
+    await client.query("UPDATE public.admin_email_challenges SET consumed_at=now() WHERE consumed_at IS NULL AND purpose=$1", [purpose]);
+    await client.query(`INSERT INTO public.admin_email_challenges(id,code_digest,expires_at,purpose)
+      VALUES($1,$2,now()+interval '10 minutes',$3)`, [id, challengeDigest(id, code), purpose]);
     await client.query('COMMIT');
   } catch {
     await client.query('ROLLBACK').catch(() => {});
@@ -74,8 +96,8 @@ export async function startAdminSession(username: FormDataEntryValue | null, inp
       headers: { Authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'Content-Type': 'application/json',
         'Idempotency-Key': 'admin-login/' + id },
       body: JSON.stringify({ from: process.env.EMAIL_FROM, to: [process.env.ADMIN_LOGIN_EMAIL!.trim()],
-        subject: 'Código de acceso al taller · F de Francisca',
-        text: `Tu código de acceso es ${code}. Vence en 10 minutos. No lo compartas.` })
+        subject: purpose === 'reset' ? 'Restablecer contraseña · F de Francisca' : 'Código de acceso al taller · F de Francisca',
+        text: `Tu código para ${purpose === 'reset' ? 'restablecer la contraseña' : 'acceder al taller'} es ${code}. Vence en 10 minutos. No lo compartas.` })
     });
     if (!response.ok) {
       console.error('Acceso taller: Resend rechazó el envío.', { status: response.status });
@@ -98,13 +120,40 @@ export async function verifyAdminCode(code: FormDataEntryValue | null) {
   try {
     const { rows } = await database().query(`UPDATE public.admin_email_challenges
       SET attempts=attempts+1, consumed_at=CASE WHEN code_digest=$2 OR attempts>=4 THEN now() ELSE NULL END
-      WHERE id=$1 AND consumed_at IS NULL AND expires_at>now() AND attempts<5
+      WHERE id=$1 AND purpose='login' AND consumed_at IS NULL AND expires_at>now() AND attempts<5
       RETURNING code_digest=$2 AS matches`, [id, challengeDigest(id, code)]);
     if (!rows[0]?.matches) return false;
-    const password = process.env.ORDER_ADMIN_PASSWORD!;
+    const password = await accountPassword() ?? process.env.ORDER_ADMIN_PASSWORD!;
     const expiration = String(Math.floor(Date.now() / 1000) + durationSeconds);
     jar.set(cookieName, `${expiration}.${sign(expiration, password)}`, { ...cookieOptions(), maxAge: durationSeconds });
     jar.set(challengeCookie, '', { ...cookieOptions(), maxAge: 0 });
+    return true;
+  } catch { return false; }
+}
+
+export async function resetAdminPassword(code: FormDataEntryValue | null, password: FormDataEntryValue | null) {
+  if (configurationIssue() || !(await allowRequest(await headers(), 'admin-verify'))) return false;
+  const jar = await cookies();
+  const id = jar.get(challengeCookie)?.value;
+  if (!id || !z.uuidv4().safeParse(id).success || typeof code !== 'string' || !/^\d{8}$/.test(code) ||
+      typeof password !== 'string' || !validAdminPassword(password) || password.length < 12 || password.length > 128) return false;
+  try {
+    const { rows } = await database().query<{ matches: boolean }>(`UPDATE public.admin_email_challenges
+      SET attempts=attempts+1, consumed_at=CASE WHEN code_digest=$2 OR attempts>=4 THEN now() ELSE NULL END
+      WHERE id=$1 AND purpose='reset' AND consumed_at IS NULL AND expires_at>now() AND attempts<5
+      RETURNING code_digest=$2 AS matches`, [id, challengeDigest(id, code)]);
+    if (!rows[0]?.matches) return false;
+    const hash = await hashAdminPassword(password);
+    const client = await database().connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('UPDATE public.admin_account SET password_hash=$1, updated_at=now() WHERE singleton', [hash]);
+      await client.query("UPDATE public.admin_email_challenges SET consumed_at=now() WHERE consumed_at IS NULL");
+      await client.query('COMMIT');
+    } catch (error) { await client.query('ROLLBACK').catch(() => {}); throw error; }
+    finally { client.release(); }
+    jar.set(challengeCookie, '', { ...cookieOptions(), maxAge: 0 });
+    jar.set(cookieName, '', { ...cookieOptions(), maxAge: 0 });
     return true;
   } catch { return false; }
 }

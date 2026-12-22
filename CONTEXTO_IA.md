@@ -34,6 +34,14 @@ Se redujo el ancho y la altura del acceso, ocultando la ilustración en móvil. 
 
 Al verificar el código se muestra una transición con skeleton del panel mientras responde el servidor. La agenda tiene skeleton de carga y entrada suave; la selección de tonos muestra una confirmación animada. Se respeta movimiento reducido. Tipos, 24 pruebas y compilación webpack aprobados. El navegador automatizado local no pudo iniciar Chrome; falta comprobar visualmente la transición en Preview, especialmente en iPhone.
 
+### Cuenta y edición de clientes
+
+El menú de tres puntos del pedido reúne nombre, correo, celular, Instagram y dirección de despacho. Los cambios verifican la revisión del pedido y conservan los importes. Los avisos se administran desde Mi cuenta, junto con la foto y la recuperación de contraseña por código.
+
+Aplicar una vez `db/migrations/020_admin_account.sql` en Neon Preview antes de usar el nuevo despliegue. La contraseña inicial sigue en `ORDER_ADMIN_PASSWORD`; después de restablecerla, la cuenta usa el hash scrypt de Neon. El cambio invalida sesiones y códigos pendientes. La foto se convierte a WebP en el servidor.
+
+Tipos, 26 pruebas y compilación webpack aprobados. Se probó la recuperación y revocación con PostgreSQL local y correo simulado. Pendiente verificar visualmente en móvil y el envío real en Preview.
+
 ## Punto exacto de reanudación
 
 ### Seguridad del retorno de pago
