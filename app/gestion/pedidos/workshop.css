@@ -1621,6 +1621,8 @@ body:has(.work-desk) {
 .dossier-head { position: relative; }
 .dossier-head > div:first-child { padding-right: 3rem; }
 .client-settings { position: absolute; top: .8rem; right: .8rem; z-index: 3; }
+.dossier .client-settings { border-top: 0; }
+.work-nav.mobile-work-nav, .mobile-account-logout { display: none; }
 .client-settings summary {
   display: grid; place-items: center; width: 44px; height: 44px; border-radius: .7rem;
   color: #65334e; background: #f6e8ed; cursor: pointer; list-style: none;
@@ -1645,6 +1647,11 @@ body:has(.work-desk) {
   .work-pane .management-heading { flex-wrap: wrap; }
 }
 @media (max-width: 740px) {
+  .work-rail .work-nav { display: none; }
+  .work-nav.mobile-work-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .mobile-work-nav a { font-size: .7rem; }
+  .work-pane .management-heading .account-header-actions { display: none; }
+  .mobile-account-logout { display: block; }
   .work-pane .management-heading {
     display: grid; grid-template-columns: minmax(0, 1fr);
     gap: .7rem; padding-left: 0; align-items: center;

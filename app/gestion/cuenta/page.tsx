@@ -4,6 +4,8 @@ import { authorizedAdmin } from '../auth';
 import { database } from '../../db';
 import { WorkshopNotifications } from '../pedidos/communication';
 import { saveAvatar } from './actions';
+import MobileNavigation from '../mobile-navigation';
+import { logout } from '../pedidos/actions';
 import '../pedidos/workshop.css';
 
 export default async function Account({ searchParams }: { searchParams: Promise<{ estado?: string; resultado?: string }> }) {
@@ -12,6 +14,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
     'SELECT avatar_webp IS NOT NULL AS has_avatar FROM public.admin_account WHERE singleton');
   const params = await searchParams;
   return <main className="container management work-desk account-desk">
+    <MobileNavigation active="Cuenta" />
     <aside className="work-rail">
       <img className="work-mark" src="/img/favicon.png" width="42" height="42" alt="F de Francisca" />
       <nav className="work-nav" aria-label="Taller">
@@ -21,6 +24,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
     </aside>
     <div className="work-pane account-page">
     <header className="management-heading"><h1>Mi cuenta</h1></header>
+    <form className="mobile-account-logout" action={logout}><button className="btn">Cerrar sesión</button></form>
     {(params.estado === 'foto_guardada' || params.resultado === 'avisos_guardados') && <p role="status">Cambios guardados.</p>}
     {params.estado === 'foto_invalida' && <p role="alert">No pudimos guardar la foto. Usa JPG, PNG o WebP de hasta 700 KB.</p>}
     {params.resultado === 'error' && <p role="alert">No pudimos guardar los cambios.</p>}

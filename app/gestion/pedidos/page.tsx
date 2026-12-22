@@ -22,6 +22,7 @@ import { PaymentAlerts } from './payment-alerts';
 import { EmailStatus } from './email-status';
 import { CustomerCommunication } from './communication';
 import { ClientSettings } from './client-settings';
+import MobileNavigation from '../mobile-navigation';
 import { ProductionForm, type Production } from './production';
 import { StageTrail } from './stage';
 import { todaySql } from './workshop';
@@ -178,6 +179,7 @@ export default async function OrdersPage({
 
   return (
     <main className="container management work-desk">
+      <MobileNavigation active={folio ? 'Pedidos' : params.vista === 'pedidos' ? 'Pedidos' : params.vista === 'agenda' ? 'Agenda' : params.vista === 'analiticas' ? 'Analíticas' : 'Resumen'} />
       <aside className="work-rail">
         <img
           className="work-mark"
