@@ -1688,3 +1688,13 @@ body:has(.work-desk) {
   .snapshot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .section-heading { flex-wrap: wrap; }
 }
+
+.account-menu-panel { width: 17rem; }
+.account-header-actions .account-menu-panel form {
+  margin-top: .25rem; padding: .35rem 0 0; border: 0; border-top: 1px solid var(--line);
+}
+.account-menu-panel .account-logout {
+  width: 100%; justify-content: flex-start; border: 0; background: transparent;
+  color: #713353; padding: .5rem .7rem; font-weight: 600; border-radius: .5rem;
+}
+.account-menu-panel .account-logout:hover { background: #f5dae4; }
