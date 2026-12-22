@@ -384,3 +384,7 @@ Se reemplazó el fondo texturizado del blog por superficies continuas de papel. 
 Tipos, 35 pruebas y compilación webpack aprobados. Pendiente revisar las interacciones en Preview.
 
 En Preview se verificaron el fondo, el estado de categoría, búsqueda, historial y lectura de un artículo publicado. Se observó el esqueleto durante la navegación.
+
+### Marca y navegación móvil
+
+El monograma de la navegación y el checkout recupera el fondo café de la marca. La barra móvil incorpora etiquetas visibles para Mi lámpara y Carrito, además de Inicio bajo el logo centrado. Se mantiene el contador del carrito y el área segura inferior.
