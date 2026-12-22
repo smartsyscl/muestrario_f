@@ -390,3 +390,8 @@ En Preview se verificaron el fondo, el estado de categoría, búsqueda, historia
 El monograma de la navegación y el checkout recupera el fondo café de la marca. La barra móvil incorpora etiquetas visibles para Mi lámpara y Carrito, además de Inicio bajo el logo centrado. Se mantiene el contador del carrito y el área segura inferior.
 
 Se añadió el enlace de contacto `contacto@fdefrancisca.cl` al pie del catálogo.
+
+### Pendientes de revisión
+
+- Chequear todos los procesos como cliente y aprobar el recorrido visual.
+- Revisar el panel de administrador.
