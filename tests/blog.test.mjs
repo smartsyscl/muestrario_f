@@ -13,4 +13,6 @@ test('valida contenido y límites del blog', () => {
   assert.equal(blogFields.safeParse({ title: ' ', excerpt: '', body: 'Historia' }).success, false);
   assert.equal(blogFields.safeParse({ title: 'Taller', excerpt: '', body: 'a'.repeat(20001) }).success, false);
   assert.equal(blogFields.safeParse({ title: 'Taller', excerpt: '', body: 'Historia', id: 'invalid' }).success, false);
+  assert.equal(blogFields.parse({ title: 'Taller', excerpt: '', body: 'Historia' }).category, 'Taller');
+  assert.equal(blogFields.safeParse({ title: 'Taller', excerpt: '', body: 'Historia', category: 'Otra' }).success, false);
 });

@@ -368,3 +368,9 @@ La tienda incorpora navegación de escritorio y una barra inferior móvil con ma
 El blog permite crear, editar, guardar como borrador y publicar artículos de texto desde `/gestion/blog`. El acceso está disponible en el menú del taller y en Mi cuenta para móvil. Las rutas públicas son `/blog` y `/blog/[slug]`. La edición comprueba la revisión para evitar sobrescribir cambios simultáneos.
 
 Aplicar una vez `db/migrations/022_blog_posts.sql` en la base de Preview para habilitar la escritura. Revisar si la base es compartida antes de aplicarla. Tipos, 35 pruebas y compilación webpack aprobados. En Preview se comprobaron visualmente la navegación de escritorio, el blog vacío, la barra móvil y el checkout a 390 px. Se retiró la lámpara de prueba del carrito sin crear pedidos. Pendiente aplicar la migración y verificar la publicación de un artículo desde el panel.
+
+### Revista del taller
+
+La portada del blog presenta un artículo destacado, una invitación al catálogo y tarjetas recientes con búsqueda y categorías. El panel permite asignar categoría, destacar y subir una portada JPG, PNG o WebP de hasta 3 MB. Las portadas se procesan a WebP y solo son públicas para artículos publicados. Sin portada se muestra una ilustración de lámpara.
+
+Aplicar `023_blog_editorial.sql` después de `022_blog_posts.sql` en la base correspondiente a Preview. Tipos, 35 pruebas y compilación webpack aprobados. Pendiente verificar publicación y carga de portada con la migración aplicada.
