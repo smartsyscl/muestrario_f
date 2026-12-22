@@ -159,7 +159,7 @@ export default function CheckoutForm({ paymentsEnabled, sandbox, shippingAvailab
           <section className="quote-content">
             <header className="quote-heading">
               <h1 id="quote-title">{variant ? 'Finalizar pedido' : 'Solicitar cotización'}</h1>
-              <Link className="checkout-back" href={catalogReturn}>← Volver a la lámpara</Link>
+              <Link className="checkout-back" href={catalogReturn}>{products ? '← Volver al carrito' : '← Volver a la lámpara'}</Link>
             </header>
             <div className="quote-layout">
               {products ? <section className="quote-summary" aria-labelledby="cart-summary-title">

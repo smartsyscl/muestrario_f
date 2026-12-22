@@ -1289,6 +1289,8 @@ body:has(.cart-drawer[open]) { overflow: hidden; }
 .checkout-products { display: grid; gap: .75rem; list-style: none; padding: 0; margin: .5rem 0; }
 .checkout-products li { display: grid; gap: .25rem; border-bottom: 1px solid #dfd1c9; padding-bottom: .75rem; }
 .checkout-products li p { color: #66544d; font-size: .9rem; }
+.checkout-page .checkout-products li:has(.lamp-thumb) { grid-template-columns: 64px minmax(0, 1fr); column-gap: .75rem; align-content: start; }
+.checkout-page .checkout-products .lamp-thumb { grid-row: span 3; width: 64px; height: 64px; }
 .checkout-products .quote-swatches { height: 1.4rem; margin: 0; }
 .header-inner { gap: .6rem; }
 @media (prefers-reduced-motion: no-preference) {
