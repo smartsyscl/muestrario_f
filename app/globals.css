@@ -910,16 +910,6 @@ body:has(.preview-dialog[open]) {
   margin-top: 4px;
 }
 
-.quote-phone {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.quote-phone > span {
-  flex: none;
-}
-
 .quote-reference {
   display: block;
   overflow-wrap: anywhere;
@@ -1249,16 +1239,36 @@ body:has(.preview-dialog[open]) {
 .checkout-delivery input[type="radio"] { width: 1rem; min-height: 1rem; flex: none; accent-color: #79365b; }
 .checkout-balance { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .4rem; border-top: 1px solid #d4c7bc; padding-top: 1rem; }
 .checkout-balance strong { font-size: 1.3rem; }
+.quote-form #quote-phone-help.quote-phone-error { color: #a12d35; }
+.quote-form #quote-phone[aria-invalid="true"] { border-color: #a12d35; }
 
 .action-feedback { display: inline-grid; place-items: center; width: 1.1em; height: 1.1em; flex: none; }
 .action-feedback svg { width: 100%; height: 100%; }
-.quote-dialog .quote-button[aria-busy="true"] { opacity: 1; cursor: wait; }
-.quote-dialog .quote-button { justify-content: center; }
+.checkout-page { width: min(100% - 2rem, 1080px); margin: 0 auto; padding: clamp(1rem, 3vw, 2.5rem) 0 3rem; }
+.checkout-brand { display: flex; align-items: center; gap: .65rem; padding-bottom: 1.5rem; font-weight: 700; }
+.checkout-brand img { width: 36px; height: 36px; object-fit: contain; }
+.checkout-page .quote-content { padding: 0; gap: 1.25rem; }
+.checkout-page .quote-heading { position: static; flex-wrap: wrap; padding: 0 0 .5rem; background: transparent; }
+.checkout-page h1 { font-size: clamp(1.8rem, 4vw, 2.75rem); line-height: 1.1; letter-spacing: -.035em; }
+.checkout-back { color: #68364b; font-weight: 600; text-underline-offset: .2em; }
+.checkout-page .quote-summary { min-width: 0; }
+.checkout-page .quote-confirmation { max-width: 560px; margin: 0 auto; padding: clamp(1rem, 3vw, 2rem); border-radius: 16px; background: var(--editorial-paper); }
+.checkout-page .quote-button[aria-busy="true"] { opacity: 1; cursor: wait; }
+.checkout-page .quote-button { justify-content: center; }
+@media (min-width: 741px) {
+  .checkout-page .quote-layout { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(1rem, 3vw, 2rem); }
+  .checkout-page .quote-summary { position: sticky; top: 1rem; }
+}
+@media (max-width: 740px) {
+  .checkout-page { width: min(100% - 1.5rem, 560px); padding-bottom: max(2rem, env(safe-area-inset-bottom)); }
+  .checkout-page .quote-heading { align-items: flex-start; flex-direction: column-reverse; gap: .65rem; }
+  .checkout-page .checkout-delivery { grid-template-columns: 1fr; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .action-feedback--loading svg { animation: action-feedback-spin .75s linear infinite; }
   .action-feedback--queued svg { animation: action-feedback-check 200ms cubic-bezier(.23, 1, .32, 1); }
-  .quote-dialog .quote-button { transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease-out; }
-  .quote-dialog .quote-button:active:not(:disabled) { transform: scale(.98); }
+  .checkout-page .quote-button { transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease-out; }
+  .checkout-page .quote-button:active:not(:disabled) { transform: scale(.98); }
   @keyframes action-feedback-spin { to { transform: rotate(360deg); } }
   @keyframes action-feedback-check { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: scale(1); } }
 }

@@ -4,7 +4,6 @@ import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { formatClp, models, variants } from './lamparas';
 import styles from './model-picker.module.css';
-import QuoteDialog from './quote-dialog';
 
 type Tone = {
   codigo: string;
@@ -161,10 +160,9 @@ function Studio({ tones, mobile = false, remove, variantId, setVariant, quote }:
   );
 }
 
-export default function Catalog({ colors, paymentsEnabled, sandbox, shippingAvailable }: { colors: Tone[]; paymentsEnabled: boolean; sandbox: boolean; shippingAvailable: boolean }) {
+export default function Catalog({ colors }: { colors: Tone[] }) {
   const [codes, setCodes] = useState<string[]>([]);
   const [variantId, setVariant] = useState('');
-  const quoteDialog = useRef<HTMLDialogElement>(null);
   const [family, setFamily] = useState('Todos');
   const [query, setQuery] = useState('');
   const [notice, setNotice] = useState({ text: '', visible: false });
@@ -183,6 +181,14 @@ export default function Catalog({ colors, paymentsEnabled, sandbox, shippingAvai
 
   useEffect(() => {
     try {
+      const selectedModel = new URLSearchParams(window.location.search).get('modelo');
+      if (selectedModel && (selectedModel === 'custom' || variants.some(item => item.id === selectedModel))) setVariant(selectedModel);
+      const selectedTones = new URLSearchParams(window.location.search).get('tonos');
+      if (selectedTones !== null) {
+        const available = new Set(colors.filter(tone => tone.disponible).map(tone => tone.codigo));
+        setCodes([...new Set(selectedTones.split(',').filter(code => available.has(code)))].slice(0, maxTones));
+        return;
+      }
       const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
       if (Array.isArray(saved)) {
         const available = new Set(colors.filter(tone => tone.disponible).map(tone => tone.codigo));
@@ -234,7 +240,10 @@ export default function Catalog({ colors, paymentsEnabled, sandbox, shippingAvai
     announce(`${tone.nombre} ${removing ? 'quitado' : 'agregado'}. ${next.length} de ${maxTones} tonos.`);
   }
 
-  const quote = () => quoteDialog.current?.showModal();
+  const quote = () => {
+    const params = new URLSearchParams({ modelo: variantId, tonos: codes.join(',') });
+    window.location.assign('/checkout?' + params.toString());
+  };
   const studioProps = { tones, remove: toggleTone, variantId, setVariant, quote };
   const toast = <p className={notice.visible ? 'toast show' : 'toast'} role="status" aria-atomic="true">{notice.text}</p>;
 
@@ -353,7 +362,6 @@ export default function Catalog({ colors, paymentsEnabled, sandbox, shippingAvai
         {previewOpen && <Studio {...studioProps} mobile />}
         {previewOpen && toast}
       </dialog>
-      <QuoteDialog paymentsEnabled={paymentsEnabled} sandbox={sandbox} shippingAvailable={shippingAvailable} dialog={quoteDialog} variantId={variantId} tones={tones} />
       {!previewOpen && toast}
     </>
   );

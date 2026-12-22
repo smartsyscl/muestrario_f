@@ -1,15 +1,16 @@
 'use client';
 
-import { type FormEvent, type RefObject, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { communesFor, deliveryFee, regions } from './delivery';
 import { formatClp, variants } from './lamparas';
 import ActionFeedback from './action-feedback';
+import { normalizeChileanMobile } from './chilean-mobile';
 
-export default function QuoteDialog({ paymentsEnabled, sandbox, shippingAvailable, dialog, variantId, tones }: {
+export default function CheckoutForm({ paymentsEnabled, sandbox, shippingAvailable, variantId, tones }: {
   paymentsEnabled: boolean;
   sandbox: boolean;
   shippingAvailable: boolean;
-  dialog: RefObject<HTMLDialogElement | null>;
   variantId: string;
   tones: { codigo: string; nombre: string; hex: string }[];
 }) {
@@ -20,6 +21,8 @@ export default function QuoteDialog({ paymentsEnabled, sandbox, shippingAvailabl
   const [busy, setBusy] = useState(false);
   const [paymentStarting, setPaymentStarting] = useState(false);
   const [error, setError] = useState('');
+  const [phoneError, setPhoneError] = useState(false);
+  const phoneInput = useRef<HTMLInputElement>(null);
   const paymentForm = useRef<HTMLFormElement>(null);
   const autoPay = useRef(false);
   const [payOrder,setPayOrder] = useState('');
@@ -38,9 +41,10 @@ export default function QuoteDialog({ paymentsEnabled, sandbox, shippingAvailabl
   }, [payOrder]);
   const [copyStatus, setCopyStatus] = useState('');
   const confirmationTitle = useRef<HTMLHeadingElement>(null);
+  const catalogReturn = '/muestrario?' + new URLSearchParams({ modelo: variantId, tonos: tones.map(t => t.codigo).join(',') });
   useEffect(() => {
-    if (orderId && dialog.current?.open) confirmationTitle.current?.focus();
-  }, [dialog, orderId]);
+    if (orderId) confirmationTitle.current?.focus();
+  }, [orderId]);
   const attempt = useRef<{ payload: string; key: string } | null>(null);
   const pending = useRef(false);
   const variant = variants.find(item => item.id === variantId);
@@ -49,10 +53,16 @@ export default function QuoteDialog({ paymentsEnabled, sandbox, shippingAvailabl
     event.preventDefault();
     if (pending.current || !tones.length || !variantId) return;
     const data = new FormData(event.currentTarget);
+    const phone = normalizeChileanMobile(String(data.get('phone') ?? ''));
+    if (!phone) {
+      setPhoneError(true);
+      phoneInput.current?.focus();
+      return;
+    }
     const payload = JSON.stringify({
       name: String(data.get('name')).trim(),
       email: String(data.get('email')).trim(),
-      phone: `+569${data.get('phone')}`,
+      phone,
       ...(data.get("instagram") ? { instagram: data.get("instagram") } : {}),
       delivery: method === 'pickup' ? { method } : { method, region: data.get('region'), commune: data.get('commune'), address: data.get('address') },
       variantId,
@@ -96,8 +106,11 @@ export default function QuoteDialog({ paymentsEnabled, sandbox, shippingAvailabl
   }
 
   return (
-    <dialog ref={dialog} className={`preview-dialog quote-dialog${orderId ? ' quote-dialog--confirmed' : ''}`}
-      aria-labelledby="quote-title">
+    <main className="checkout-page" aria-labelledby="quote-title">
+      <div className="checkout-brand">
+        <img src="/img/logo_f.png" alt="" />
+        <span>F de Francisca</span>
+      </div>
       {orderId ? (
         <section className="quote-confirmation">
           <div className="quote-confirmation-heading">
@@ -129,23 +142,14 @@ export default function QuoteDialog({ paymentsEnabled, sandbox, shippingAvailabl
             </button>
           </form>}
           <div>
-            <button type="button" className={payOrder ? 'btn quote-return' : 'btn quote-button'} onClick={() => {
-              dialog.current?.close();
-              setOrderId('');
-              setPaymentStarting(false);
-              setCopyStatus('');
-            }}>Volver a la lámpara</button>
+            <Link className={payOrder ? 'btn quote-return' : 'btn quote-button'} href={catalogReturn}>Volver a la lámpara</Link>
           </div>
         </section>
       ) : (
           <section className="quote-content">
             <header className="quote-heading">
-              <h2 id="quote-title">{variant ? 'Revisar pedido' : 'Solicitar cotización'}</h2>
-              <form method="dialog">
-                <button className="btn quote-close" type="submit" aria-label={variant ? 'Cerrar pedido' : 'Cerrar cotización'} autoFocus>
-                  <span aria-hidden="true">×</span>
-                </button>
-              </form>
+              <h1 id="quote-title">{variant ? 'Finalizar pedido' : 'Solicitar cotización'}</h1>
+              <Link className="checkout-back" href={catalogReturn}>← Volver a la lámpara</Link>
             </header>
             <div className="quote-layout">
               <section className="quote-summary" aria-labelledby="quote-summary-title">
@@ -189,10 +193,13 @@ export default function QuoteDialog({ paymentsEnabled, sandbox, shippingAvailabl
                 <label>Correo electrónico<input name="email" type="email" autoComplete="email" maxLength={254} required /></label>
                 <div>
                   <label htmlFor="quote-phone">Celular</label>
-                  <div className="quote-phone"><span aria-hidden="true">+56 9</span>
-                    <input id="quote-phone" name="phone" type="tel" inputMode="numeric" autoComplete="tel-local" pattern="[0-9]{8}" aria-describedby="quote-phone-help" required />
-                  </div>
-                  <p id="quote-phone-help">Escribe los 8 dígitos que siguen al +56 9.</p>
+                  <input ref={phoneInput} id="quote-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel"
+                    placeholder="Ej. +56 9 1234 5678" maxLength={25} aria-describedby="quote-phone-help"
+                    aria-invalid={phoneError || undefined} required onChange={() => setPhoneError(false)}
+                    onBlur={e => { if (e.target.value.trim()) setPhoneError(!normalizeChileanMobile(e.target.value)); }} />
+                  <p id="quote-phone-help" className={phoneError ? 'quote-phone-error' : undefined} role={phoneError ? 'alert' : undefined}>
+                    {phoneError ? 'Ingresa un celular chileno válido, por ejemplo +56 9 1234 5678.' : 'Puedes escribirlo con o sin +56.'}
+                  </p>
                 </div>
                 <fieldset className="checkout-delivery">
                   <legend>Entrega</legend>
@@ -225,6 +232,6 @@ export default function QuoteDialog({ paymentsEnabled, sandbox, shippingAvailabl
             </div>
           </section>
       )}
-    </dialog>
+    </main>
   );
 }

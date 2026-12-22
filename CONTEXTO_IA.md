@@ -339,6 +339,12 @@ Se revisó la guía `web-animation-design` de Vercel. Se aplicó feedback discre
 
 Tipos, 27 pruebas y compilación webpack aprobados. Pendiente revisar visualmente en Preview desde iPhone y escritorio.
 
+### Checkout dedicado y celular completo
+
+La tienda abre `/checkout` con modelo y códigos de tonos validados. El resumen y formulario usan la página completa, con adaptación móvil y enlace de regreso a la selección. El celular acepta el número chileno completo con o sin prefijo y se normaliza a `+569` antes de enviarlo. La validación del servidor se mantiene.
+
+Tipos, 29 pruebas y compilación webpack aprobados. La prueba HTTP local no pudo conectar desde la herramienta. Pendiente comprobar navegación y presentación en Preview, especialmente en iPhone.
+
 ## Antes de producción
 
 Comprobar el flujo administrativo de extremo a extremo, estados pendientes y reintentos reales, manejo de reembolsos y contracargos, protección de sesión y acciones, límites de solicitudes, secretos, privacidad de logs, permisos de Neon, copias y recuperación. Verificar tarifas definitivas, conciliación y credenciales de producción. La salida a producción requiere trabajo de código para separar pruebas y cobros reales y autorización del dueño. No basta con cambiar una variable.
