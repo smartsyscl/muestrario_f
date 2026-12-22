@@ -11,9 +11,6 @@ export const metadata: Metadata = {
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="es">
-      <head>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" />
-      </head>
       <body>{children}</body>
     </html>
   );

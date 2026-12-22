@@ -1,3 +1,54 @@
+@font-face {
+  font-family: 'Archivo';
+  src: url('/fonts/archivo-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+.route-loading {
+  min-height: 45vh;
+  max-width: 70rem;
+  margin: auto;
+  padding: clamp(1rem, 4vw, 3rem);
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+}
+.route-loading-brand { color: #482c32; font-weight: 700; font-size: 1.1rem; }
+.loading-line, .loading-grid span { background: #e5d7d2; border-radius: .75rem; overflow: hidden; position: relative; }
+.loading-line { height: .9rem; width: min(65%, 22rem); }
+.loading-wide { height: 1.8rem; width: min(85%, 32rem); }
+.loading-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 1rem; }
+.loading-grid span { min-height: 6rem; }
+.loading-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (prefers-reduced-motion: no-preference) {
+  .loading-line::after, .loading-grid span::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 20%, #fff6 50%, transparent 80%);
+    animation: loading-sweep 1.5s ease-in-out infinite;
+  }
+  @keyframes loading-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-layout > .studio .lamp-shade,
+  .preview-dialog .lamp-shade { view-transition-name: selected-lamp; }
+  :root { view-transition-name: none; }
+  ::view-transition-group(selected-lamp) { animation-duration: 220ms; }
+  ::view-transition-old(selected-lamp), ::view-transition-new(selected-lamp) {
+    animation-duration: 220ms;
+  }
+  .swatch-card, .model-picker button { transition: transform 160ms ease-out, background-color 160ms ease-out; }
+  @media (hover: hover) and (pointer: fine) {
+    .swatch-card:hover { transform: scale(1.015); }
+  }
+  .shade-arrival { animation: shade-in 180ms ease-out; }
+  @keyframes shade-in { from { opacity: .7; } to { opacity: 1; } }
+}
+
 :root {
   --bg-surface: #fcfaf6;
   --bg-card-border: rgba(34, 28, 22, 0.1);

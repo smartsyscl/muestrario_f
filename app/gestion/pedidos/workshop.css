@@ -1533,6 +1533,14 @@ body:has(.work-desk) {
 }
 .period-switch a[aria-current] { background: #713353; color: white; }
 .analytics-row { min-height: 44px; color: inherit; text-decoration: none; border-bottom: 1px solid #e2d3cb; }
+@media (prefers-reduced-motion: no-preference) {
+  .dossier-head, .work-pane .management-card { animation: workshop-appear 200ms ease-out; }
+  .work-pane .dossier-jump { transition: transform 160ms ease-out; }
+  @media (hover: hover) and (pointer: fine) {
+    .work-pane .dossier-jump:hover { transform: scale(1.025); }
+  }
+  @keyframes workshop-appear { from { opacity: .75; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+}
 .workshop-notifications .quote-form {
   max-width: 32rem;
   gap: .75rem;

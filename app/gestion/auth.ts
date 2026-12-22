@@ -1,14 +1,21 @@
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { cookies, headers } from 'next/headers';
 import { allowRequest } from '../request-limit';
+import { database } from '../db';
+import { validEmail } from '../email-policy';
+import { newAccessCode } from '../balance-access-crypto';
+import { z } from 'zod';
 
 import { adminConfigurationIssue } from './credentials';
 
 const cookieName = 'gestion_session';
+const challengeCookie = 'gestion_challenge';
 const durationSeconds = 8 * 60 * 60;
 
 export function configurationIssue() {
-  return adminConfigurationIssue(process.env.ORDER_ADMIN_PASSWORD, process.env.ORDER_ADMIN_SESSION_SECRET);
+  return adminConfigurationIssue(process.env.ORDER_ADMIN_PASSWORD, process.env.ORDER_ADMIN_SESSION_SECRET) ||
+    (!validEmail(process.env.ADMIN_LOGIN_EMAIL?.trim()) || !process.env.RESEND_API_KEY || !process.env.EMAIL_FROM
+      ? 'El acceso al taller requiere configurar la verificación por correo.' : null);
 }
 
 function equal(left: string, right: string) {
@@ -17,8 +24,15 @@ function equal(left: string, right: string) {
 }
 
 function sign(expiration: string, password: string) {
-  return createHmac('sha256', process.env.ORDER_ADMIN_SESSION_SECRET!).update(`gestion-session:${expiration}:`).update(password).digest('base64url');
+  return createHmac('sha256', process.env.ORDER_ADMIN_SESSION_SECRET!).update(`gestion-session:v2:${expiration}:`).update(password).digest('base64url');
 }
+
+function challengeDigest(id: string, code: string) {
+  return createHmac('sha256', process.env.ORDER_ADMIN_SESSION_SECRET!).update(`gestion-code:v1:${id}:${code}`).digest('hex');
+}
+
+const cookieOptions = () => ({ httpOnly: true, secure: process.env.NODE_ENV === 'production',
+  sameSite: 'strict' as const, path: '/gestion' });
 
 export async function authorizedAdmin() {
   const password = process.env.ORDER_ADMIN_PASSWORD;
@@ -34,17 +48,60 @@ export async function startAdminSession(username: FormDataEntryValue | null, inp
   if (!password || configurationIssue() !== null || username !== 'gestion' || typeof input !== 'string' || !equal(input, password)) {
     return false;
   }
-  const expiration = String(Math.floor(Date.now() / 1000) + durationSeconds);
-  (await cookies()).set(cookieName, `${expiration}.${sign(expiration, password)}`, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict',
-    maxAge: durationSeconds,
-    path: '/gestion'
-  });
-  return true;
+  const id = randomUUID();
+  const code = newAccessCode();
+  const client = await database().connect().catch(() => null);
+  if (!client) return false;
+  try {
+    await client.query('BEGIN');
+    await client.query("SELECT pg_advisory_xact_lock(72638142)");
+    const recent = await client.query("SELECT 1 FROM public.admin_email_challenges WHERE created_at > now()-interval '60 seconds' LIMIT 1");
+    if (recent.rowCount) { await client.query('ROLLBACK'); return false; }
+    await client.query("DELETE FROM public.admin_email_challenges WHERE expires_at < now()-interval '1 day'");
+    await client.query("UPDATE public.admin_email_challenges SET consumed_at=now() WHERE consumed_at IS NULL");
+    await client.query(`INSERT INTO public.admin_email_challenges(id,code_digest,expires_at)
+      VALUES($1,$2,now()+interval '10 minutes')`, [id, challengeDigest(id, code)]);
+    await client.query('COMMIT');
+  } catch { await client.query('ROLLBACK').catch(() => {}); return false; }
+  finally { client.release(); }
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST', signal: AbortSignal.timeout(8000),
+      headers: { Authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'Content-Type': 'application/json',
+        'Idempotency-Key': 'admin-login/' + id },
+      body: JSON.stringify({ from: process.env.EMAIL_FROM, to: [process.env.ADMIN_LOGIN_EMAIL!.trim()],
+        subject: 'Código de acceso al taller · F de Francisca',
+        text: `Tu código de acceso es ${code}. Vence en 10 minutos. No lo compartas.` })
+    });
+    if (!response.ok) throw new Error('Correo no disponible');
+    (await cookies()).set(challengeCookie, id, { ...cookieOptions(), maxAge: 600 });
+    return true;
+  } catch {
+    await database().query('UPDATE public.admin_email_challenges SET consumed_at=now() WHERE id=$1', [id]).catch(() => {});
+    return false;
+  }
+}
+
+export async function verifyAdminCode(code: FormDataEntryValue | null) {
+  if (configurationIssue() || !(await allowRequest(await headers(), 'admin-verify'))) return false;
+  const jar = await cookies();
+  const id = jar.get(challengeCookie)?.value;
+  if (!id || !z.uuidv4().safeParse(id).success || typeof code !== 'string' || !/^\d{8}$/.test(code)) return false;
+  try {
+    const { rows } = await database().query(`UPDATE public.admin_email_challenges
+      SET attempts=attempts+1, consumed_at=CASE WHEN code_digest=$2 OR attempts>=4 THEN now() ELSE NULL END
+      WHERE id=$1 AND consumed_at IS NULL AND expires_at>now() AND attempts<5
+      RETURNING code_digest=$2 AS matches`, [id, challengeDigest(id, code)]);
+    if (!rows[0]?.matches) return false;
+    const password = process.env.ORDER_ADMIN_PASSWORD!;
+    const expiration = String(Math.floor(Date.now() / 1000) + durationSeconds);
+    jar.set(cookieName, `${expiration}.${sign(expiration, password)}`, { ...cookieOptions(), maxAge: durationSeconds });
+    jar.set(challengeCookie, '', { ...cookieOptions(), maxAge: 0 });
+    return true;
+  } catch { return false; }
 }
 
 export async function endAdminSession() {
   (await cookies()).set(cookieName, '', { path: '/gestion', maxAge: 0 });
+  (await cookies()).set(challengeCookie, '', { path: '/gestion', maxAge: 0 });
 }

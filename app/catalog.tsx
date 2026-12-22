@@ -1,6 +1,7 @@
 'use client';
 
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { formatClp, models, variants } from './lamparas';
 import styles from './model-picker.module.css';
 import QuoteDialog from './quote-dialog';
@@ -110,7 +111,8 @@ function Studio({ tones, mobile = false, remove, variantId, setVariant, quote }:
         )}
         <div className="lamp-stage" aria-hidden="true">
           <div className={`lamp ${variant ? `lamp--${variant.modelId}` : ''}`}>
-            <div className="lamp-shade" style={{ '--shade': shadeColor(tones) } as CSSProperties} />
+            <div key={tones.map(tone => tone.codigo).join('-')} className="lamp-shade shade-arrival"
+              style={{ '--shade': shadeColor(tones) } as CSSProperties} />
             <div className="lamp-stem" />
             <div className="lamp-base" />
           </div>
@@ -225,7 +227,10 @@ export default function Catalog({ colors, paymentsEnabled, sandbox, shippingAvai
       return;
     }
     const next = removing ? codes.filter(code => code !== tone.codigo) : [...codes, tone.codigo];
-    saveSelection(next);
+    const transitions = document as Document & { startViewTransition?: (update: () => void) => unknown };
+    if (transitions.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      transitions.startViewTransition(() => flushSync(() => saveSelection(next)));
+    } else saveSelection(next);
     announce(`${tone.nombre} ${removing ? 'quitado' : 'agregado'}. ${next.length} de ${maxTones} tonos.`);
   }
 

@@ -14,6 +14,14 @@ Tienda chilena de lámparas personalizadas y panel privado de un taller. El clie
 
 > Retoma F de Francisca usando CONTEXTO_IA.md. Verifica la rama remota evolution y los cambios desde 734fe60. Continúa con la prueba de taller FF-18 descrita abajo. Si ya avanzó, identifica el siguiente paso pendiente. Trabaja en español y limita las lecturas al módulo afectado. Distingue simulaciones locales, sandbox y producción. No publiques en master, no cobres dinero real y no borres datos. Antes de cambiar un flujo, explica el impacto en pedidos existentes.
 
+## Hito reciente · interfaz y acceso al taller
+
+En `evolution` se incorporaron transiciones discretas del catálogo, estados de carga y respeto por movimiento reducido. Se usa la fuente local existente para evitar la petición externa de tipografía. El acceso administrativo requiere contraseña y código por correo mediante Resend. El código vence en 10 minutos, admite cinco intentos y las sesiones anteriores quedan invalidadas.
+
+Para activar en Preview, aplicar una vez `db/migrations/019_admin_email_challenges.sql` en la base de Preview y configurar `ADMIN_LOGIN_EMAIL` con el correo autorizado. Se requieren también `RESEND_API_KEY`, `EMAIL_FROM`, `ORDER_ADMIN_PASSWORD` y `ORDER_ADMIN_SESSION_SECRET`. Redesplegar Preview y verificar el acceso desde iPhone. Sin configuración, el acceso queda cerrado. No se modificaron pagos ni producción.
+
+Pasaron la compilación, el chequeo de tipos, 24 pruebas existentes y una prueba local del código con envío simulado. Queda pendiente verificar visualmente en dispositivo y comprobar el envío real en Preview.
+
 ## Punto exacto de reanudación
 
 ### Seguridad del retorno de pago

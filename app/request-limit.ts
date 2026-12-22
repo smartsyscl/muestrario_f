@@ -3,15 +3,16 @@ import { isIP } from 'node:net';
 import { database } from './db';
 
 // Vercel overwrites x-forwarded-for. Store a keyed digest instead of the IP.
-export async function allowRequest(headers: Headers, scope: 'login' | 'orders' | 'balance-code' | 'balance-verify' | 'payment-return') {
+export async function allowRequest(headers: Headers, scope: 'login' | 'orders' | 'balance-code' | 'balance-verify' | 'payment-return' | 'admin-verify') {
   if (process.env.VERCEL_ENV !== 'production' &&
-      !(process.env.VERCEL_ENV === 'preview' && scope === 'payment-return')) return true;
+      !(process.env.VERCEL_ENV === 'preview' && ['payment-return','login','admin-verify'].includes(scope))) return true;
   const ip = headers.get('x-vercel-forwarded-for')?.trim();
   const secret = process.env.ORDER_ADMIN_SESSION_SECRET;
   if (!ip || !isIP(ip) || !secret || secret.length < 32) return false;
   const bucket = createHmac('sha256', secret).update(scope + ':' + ip).digest('hex');
-  const seconds = scope === 'login' || scope === 'balance-code' ? 900 : 600;
-  const limit = scope === 'login' || scope === 'balance-code' ? 8 : 30;
+  const sensitive = ['login','balance-code','admin-verify'].includes(scope);
+  const seconds = sensitive ? 900 : 600;
+  const limit = sensitive ? 8 : 30;
   try {
     const { rows } = await database().query<{ attempts: number }>(
       `INSERT INTO public.request_limits(bucket,window_start,attempts) VALUES($1,now(),1)

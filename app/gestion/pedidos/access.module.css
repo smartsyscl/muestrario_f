@@ -93,6 +93,8 @@
   color: #642a47;
 }
 
+.back { display: inline-block; margin-top: 1rem; color: var(--berry); }
+
 .content h1 + .notice { margin-top: 1.25rem; }
 
 /* Two striped shades, suspended at different heights on the studio wall. */

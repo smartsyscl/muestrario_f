@@ -9,7 +9,7 @@ import catalog from '../../colores.json';
 import { todaySql, labels } from './workshop';
 import { database } from '../../db';
 import { deliverEmails, scheduleEmailDelivery } from '../../transactional-email';
-import { authorizedAdmin, endAdminSession, startAdminSession } from '../auth';
+import { authorizedAdmin, endAdminSession, startAdminSession, verifyAdminCode } from '../auth';
 
 const money = z
   .string()
@@ -51,7 +51,12 @@ export async function login(form: FormData) {
     form.get('username'),
     form.get('password')
   );
-  redirect(valid ? '/gestion/pedidos' : '/gestion/pedidos?resultado=acceso');
+  redirect(valid ? '/gestion/pedidos?resultado=codigo' : '/gestion/pedidos?resultado=acceso');
+}
+
+export async function verifyLogin(form: FormData) {
+  const valid = await verifyAdminCode(form.get('code'));
+  redirect(valid ? '/gestion/pedidos' : '/gestion/pedidos?resultado=codigo_invalido');
 }
 
 export async function logout() {
