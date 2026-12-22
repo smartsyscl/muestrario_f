@@ -1,0 +1,27 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import StoreNav from '../../store-nav';
+import { blogDate, publishedPost } from '../../blog-data';
+
+export const dynamic = 'force-dynamic';
+type Props = { params: Promise<{ slug: string }> };
+export async function generateMetadata({ params }: Props) {
+  const post = await publishedPost((await params).slug);
+  return post ? { title: post.title + ' · F de Francisca', description: post.excerpt } : {};
+}
+export default async function Article({ params }: Props) {
+  const post = await publishedPost((await params).slug);
+  if (!post) notFound();
+  return <>
+    <StoreNav active="blog" />
+    <main className="container blog-page">
+      <article className="blog-article">
+        <Link className="blog-read" href="/blog">← Historias del taller</Link>
+        <p className="blog-date">{blogDate(post.published_at)}</p>
+        <h1>{post.title}</h1>
+        {post.excerpt && <p className="blog-intro">{post.excerpt}</p>}
+        <div className="blog-body">{post.body.split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>
+      </article>
+    </main>
+  </>;
+}

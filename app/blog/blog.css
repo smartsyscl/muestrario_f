@@ -1,0 +1,22 @@
+.blog-page { max-width: 1100px; padding-block: clamp(2rem, 5vw, 4.5rem); }
+.blog-page h1 { font-size: clamp(2.15rem, 5vw, 4rem); letter-spacing: -.045em; line-height: 1.08; margin: .5rem 0 1rem; }
+.blog-intro { color: #65534a; font-size: clamp(1rem, 2vw, 1.2rem); line-height: 1.6; max-width: 650px; }
+.blog-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 1rem; margin-top: 2rem; }
+.blog-card, .blog-empty, .blog-article {
+  background: #faf6f2; border: 1px solid #ddcfc6; border-radius: 18px;
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+.blog-empty { margin-top: 2rem; }
+.blog-date { color: #745d51; font-size: .85rem; }
+.blog-card h2 { font-size: 1.45rem; line-height: 1.25; }
+.blog-card h2 a { color: inherit; text-decoration: none; }
+.blog-read { color: #71334f; font-weight: 650; text-underline-offset: .2em; }
+.blog-article { max-width: 760px; margin-inline: auto; }
+.blog-body { margin-top: 2rem; line-height: 1.75; white-space: pre-line; overflow-wrap: anywhere; }
+.blog-admin { min-width: 0; }
+.blog-form { margin-top: 1rem; }
+.blog-form .blog-publish { display: flex; align-items: center; gap: .6rem; }
+.blog-form .blog-publish input { width: auto; }
+.blog-edit { margin-top: 1rem; }
+.blog-edit summary { cursor: pointer; padding-block: .4rem; }
+.blog-edit summary span { color: #71334f; font-size: .85rem; margin-left: .75rem; }

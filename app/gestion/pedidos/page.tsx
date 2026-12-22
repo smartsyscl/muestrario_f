@@ -232,6 +232,10 @@ export default async function OrdersPage({
               {label}
             </Link>
           ))}
+          <Link href="/gestion/blog">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 3h12a2 2 0 0 1 2 2v16H6a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2z M3 17h16 M7 7h8 M7 11h8" /></svg>
+            Blog
+          </Link>
         </nav>
       </aside>
       <div className="work-pane">

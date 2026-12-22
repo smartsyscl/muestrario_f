@@ -117,10 +117,10 @@ export default function CheckoutForm({ paymentsEnabled, sandbox, shippingAvailab
 
   return (
     <main className="checkout-page" aria-labelledby="quote-title">
-      <div className="checkout-brand">
+      <Link href="/muestrario" className="checkout-brand" aria-label="F de Francisca, inicio">
         <img src="/img/logo_f.png" alt="" />
         <span>F de Francisca</span>
-      </div>
+      </Link>
       {orderId ? (
         <section className="quote-confirmation">
           <div className="quote-confirmation-heading">
@@ -158,8 +158,8 @@ export default function CheckoutForm({ paymentsEnabled, sandbox, shippingAvailab
       ) : (
           <section className="quote-content">
             <header className="quote-heading">
-              <h1 id="quote-title">{variant ? 'Finalizar pedido' : 'Solicitar cotización'}</h1>
-              <Link className="checkout-back" href={catalogReturn}>{products ? '← Volver al carrito' : '← Volver a la lámpara'}</Link>
+                <Link className="checkout-back" href={catalogReturn}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg>{products ? 'Carrito' : 'Lámpara'}</Link>
+                <h1 id="quote-title">{variant ? 'Finalizar pedido' : 'Solicitar cotización'}</h1>
             </header>
             <div className="quote-layout">
               {products ? <section className="quote-summary" aria-labelledby="cart-summary-title">

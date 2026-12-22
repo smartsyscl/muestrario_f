@@ -1,5 +1,6 @@
 'use client';
 
+import StoreNav from './store-nav';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { formatClp, models, variants } from './lamparas';
@@ -192,6 +193,14 @@ export default function Catalog({ colors }: { colors: Tone[] }) {
       const savedCart = readCart();
       setCart(savedCart);
       if (new URLSearchParams(window.location.search).get('carrito') === '1') setCartOpen(true);
+      if (new URLSearchParams(window.location.search).get('lampara') === '1') {
+        if (matchMedia(mobileQuery).matches && dialog.current && !dialog.current.open) {
+          setPreviewOpen(true);
+          dialog.current.showModal();
+        } else {
+          document.getElementById('simulacion')?.scrollIntoView();
+        }
+      }
       const editId = new URLSearchParams(window.location.search).get('editar');
       const entry = savedCart.find(item => item.id === editId);
       if (entry) {
@@ -293,35 +302,14 @@ export default function Catalog({ colors }: { colors: Tone[] }) {
 
   return (
     <>
-      <header className="site-header">
-        <div className="container header-inner">
-          <div className="brand">
-            <div className="brand-monogram" aria-hidden="true"><img src="/img/logo_f.png" alt="" /></div>
-            <span className="brand-kicker">F de Francisca</span>
-          </div>
-          <button className="cart-trigger" type="button" aria-haspopup="dialog" onClick={() => setCartOpen(true)}>
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M3 4h2l2.5 11h11l2-8H6" /><circle cx="9" cy="19" r="1.5" /><circle cx="18" cy="19" r="1.5" />
-            </svg>
-            Carrito <span>{cart.length}</span>
-          </button>
-          <button ref={previewButton} className="preview-button" type="button" aria-haspopup="dialog"
-            aria-label={`Ver lámpara, ${tones.length} de ${maxTones} tonos seleccionados`}
-            aria-controls="previewDialog" onClick={() => {
-              if (dialog.current && !dialog.current.open) {
-                setPreviewOpen(true);
-                dialog.current.showModal();
-                dialog.current.scrollTop = 0;
-              }
-            }}>
-            <span className="preview-label">
-              Ver lámpara
-              {tones.length > 0 && <span className="preview-stripe" aria-hidden="true" style={{ background: shadeColor(tones) }} />}
-            </span>
-            <span id="selectionBadge">{codes.length}/{maxTones}</span>
-          </button>
-        </div>
-      </header>
+      <StoreNav active="catalog" count={cart.length} openCart={() => setCartOpen(true)}
+        lampRef={previewButton} openLamp={() => {
+          if (dialog.current && !dialog.current.open) {
+            setPreviewOpen(true);
+            dialog.current.showModal();
+            dialog.current.scrollTop = 0;
+          }
+        }} />
 
       <main className="container">
         <div className="workspace-layout">

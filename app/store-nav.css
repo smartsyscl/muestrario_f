@@ -1,0 +1,42 @@
+.store-header {
+  background: var(--bg-surface, #f8f4ef);
+  border-bottom: 1px solid #ddcfc7;
+}
+.store-header-inner { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 68px; }
+.store-brand { display: inline-flex; align-items: center; gap: .65rem; color: inherit; text-decoration: none; font-weight: 750; }
+.store-brand img, .store-mobile-brand img { object-fit: contain; }
+.store-desktop-nav { display: flex; align-items: center; gap: .35rem; }
+.store-desktop-nav a, .store-cart {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  min-height: 42px; padding: .55rem .9rem; border-radius: 12px;
+  color: inherit; text-decoration: none; font: inherit; font-weight: 600;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.store-desktop-nav a[aria-current="page"], .store-desktop-nav a:hover, .store-cart:hover { background: #efdee6; color: #68334d; }
+.store-cart { border: 1px solid #d8c8bf; background: transparent; cursor: pointer; }
+.store-count { min-width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: #71334f; color: white; font-size: .7rem; }
+.store-mobile-nav { display: none; }
+.store-header a:focus-visible, .store-cart:focus-visible, .store-mobile-nav :is(a,button):focus-visible { outline: 2px solid #71334f; outline-offset: 3px; }
+@media (max-width: 740px) {
+  .store-header { display: none; }
+  .store-mobile-nav {
+    position: fixed; z-index: 5; bottom: 0; left: 0; right: 0;
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center;
+    padding: .35rem .4rem calc(.35rem + env(safe-area-inset-bottom, 0px));
+    background: #faf6f2; border-top: 1px solid #dfd1c8;
+    box-shadow: 0 -4px 18px #4933260c;
+  }
+  .store-mobile-nav > :is(a,button) {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; min-height: 48px; min-width: 0; padding: 3px; border: 0; border-radius: 10px;
+    background: transparent; color: #58483f; text-decoration: none; font: inherit;
+  }
+  .store-mobile-nav > [aria-current="page"] { color: #71334f; background: #f0dfe7; }
+  .store-mobile-nav span:not(.store-count) { font-size: .65rem; font-weight: 600; }
+  .store-mobile-nav .store-count { position: absolute; top: 2px; left: calc(50% + 7px); min-width: 17px; height: 17px; font-size: .6rem; }
+  .store-mobile-nav .store-mobile-brand { justify-self: center; width: 44px; height: 44px; min-height: 44px; background: #f1dce6; border-radius: 14px; }
+  body:has(.store-mobile-nav) { padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .store-desktop-nav a, .store-cart { transition: none; }
+}

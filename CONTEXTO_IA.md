@@ -360,3 +360,11 @@ Tipos, pruebas y compilación webpack verificados. El navegador no pudo conectar
 Comprobar el flujo administrativo de extremo a extremo, estados pendientes y reintentos reales, manejo de reembolsos y contracargos, protección de sesión y acciones, límites de solicitudes, secretos, privacidad de logs, permisos de Neon, copias y recuperación. Verificar tarifas definitivas, conciliación y credenciales de producción. La salida a producción requiere trabajo de código para separar pruebas y cobros reales y autorización del dueño. No basta con cambiar una variable.
 
 Actualiza esta guía tras cada hito con el último commit, decisiones, pruebas y el siguiente paso. Evita acumular conversaciones completas.
+
+### Navegación y blog
+
+La tienda incorpora navegación de escritorio y una barra inferior móvil con marca centrada, catálogo, blog, lámpara y carrito. Los accesos móviles a lámpara y carrito usan iconos con nombres accesibles. El checkout mantiene una navegación reducida y el regreso a la selección encima del título.
+
+El blog permite crear, editar, guardar como borrador y publicar artículos de texto desde `/gestion/blog`. El acceso está disponible en el menú del taller y en Mi cuenta para móvil. Las rutas públicas son `/blog` y `/blog/[slug]`. La edición comprueba la revisión para evitar sobrescribir cambios simultáneos.
+
+Aplicar una vez `db/migrations/022_blog_posts.sql` en la base de Preview para habilitar la escritura. Revisar si la base es compartida antes de aplicarla. Tipos, 33 pruebas existentes y compilación webpack aprobados. Pendiente comprobar la navegación visual en Preview y publicar un artículo de prueba.

@@ -24,6 +24,10 @@ export default async function Account({ searchParams }: { searchParams: Promise<
     </aside>
     <div className="work-pane account-page">
     <header className="management-heading"><h1>Mi cuenta</h1></header>
+    <section className="management-card account-card">
+      <h2>Contenido del sitio</h2>
+      <Link className="btn" href="/gestion/blog">Gestionar blog</Link>
+    </section>
     <form className="mobile-account-logout" action={logout}><button className="btn">Cerrar sesión</button></form>
     {(params.estado === 'foto_guardada' || params.resultado === 'avisos_guardados') && <p role="status">Cambios guardados.</p>}
     {params.estado === 'foto_invalida' && <p role="alert">No pudimos guardar la foto. Usa JPG, PNG o WebP de hasta 700 KB.</p>}
