@@ -374,3 +374,5 @@ Aplicar una vez `db/migrations/022_blog_posts.sql` en la base de Preview para ha
 La portada del blog presenta un artículo destacado, una invitación al catálogo y tarjetas recientes con búsqueda y categorías. El panel permite asignar categoría, destacar y subir una portada JPG, PNG o WebP de hasta 3 MB. Las portadas se procesan a WebP y solo son públicas para artículos publicados. Sin portada se muestra una ilustración de lámpara.
 
 Aplicar `023_blog_editorial.sql` después de `022_blog_posts.sql` en la base correspondiente a Preview. Tipos, 35 pruebas y compilación webpack aprobados. Pendiente verificar publicación y carga de portada con la migración aplicada.
+
+Se verificó visualmente la portada inicial en Preview a tamaño de escritorio y 390 px. La revisión de artículos publicados y fotografías requiere aplicar la migración y publicar desde el panel.
