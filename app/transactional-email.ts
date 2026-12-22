@@ -5,7 +5,7 @@ import { emailAssetOrigin, orderEmailHtml, orderEmailHtmlV3, orderEmailHtmlV4 } 
 import { emailTemplates } from './email-content';
 import { orderEmailV5, type EmailData } from './email-v5';
 import { orderEmailV6 } from './email-v6';
-import { customerDeliveryEnabled, validEmail, previewAllowedAddresses } from './email-policy';
+import { customerDeliveryEnabled, validEmail, previewAllowedAddresses, namedSender } from './email-policy';
 import { communicationEmail } from './communication-email';
 
 
@@ -95,7 +95,7 @@ export async function deliverEmails(limit = 10) {
         method: 'POST', signal: AbortSignal.timeout(8000),
         headers: { Authorization: 'Bearer ' + config.key, 'Content-Type': 'application/json',
           'Idempotency-Key': 'order-email/' + row.id },
-        body: JSON.stringify({ from: config.from,
+        body: JSON.stringify({ from: namedSender(config.from, row.template === 'workshop_new' ? 'Nuevo pedido · F de Francisca' : 'F de Francisca'),
           to: [row.recipient], ...content })
       });
       if (!response.ok) {

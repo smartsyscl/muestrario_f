@@ -2,7 +2,7 @@ import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto
 import { cookies, headers } from 'next/headers';
 import { allowRequest } from '../request-limit';
 import { database } from '../db';
-import { validEmail } from '../email-policy';
+import { validEmail, namedSender } from '../email-policy';
 import { newAccessCode } from '../balance-access-crypto';
 import { z } from 'zod';
 
@@ -95,7 +95,7 @@ async function issueAdminChallenge(purpose: 'login' | 'reset') {
       method: 'POST', signal: AbortSignal.timeout(8000),
       headers: { Authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'Content-Type': 'application/json',
         'Idempotency-Key': 'admin-login/' + id },
-      body: JSON.stringify({ from: process.env.EMAIL_FROM, to: [process.env.ADMIN_LOGIN_EMAIL!.trim()],
+      body: JSON.stringify({ from: namedSender(process.env.EMAIL_FROM, 'Seguridad F de Francisca'), to: [process.env.ADMIN_LOGIN_EMAIL!.trim()],
         subject: purpose === 'reset' ? 'Restablecer contraseña · F de Francisca' : 'Código de acceso al taller · F de Francisca',
         text: `Tu código para ${purpose === 'reset' ? 'restablecer la contraseña' : 'acceder al taller'} es ${code}. Vence en 10 minutos. No lo compartas.` })
     });

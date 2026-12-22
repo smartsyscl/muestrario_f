@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { database } from './db';
 import { codeDigest, equalDigest, newAccessCode, newAccessSession, sessionDigest } from './balance-access-crypto';
-import { customerDeliveryEnabled, previewRecipientAllowed } from './email-policy';
+import { customerDeliveryEnabled, previewRecipientAllowed, namedSender } from './email-policy';
 
 const validId = (value: string) => z.uuidv4().safeParse(value).success;
 const secret = () => {
@@ -66,7 +66,7 @@ export async function sendBalanceCode(token: string): Promise<string | null> {
       headers: { Authorization: 'Bearer ' + api, 'Content-Type': 'application/json',
         'Idempotency-Key': 'balance-code/' + challenge },
       body: JSON.stringify({
-        from, to: [recipient], subject: 'Código para consultar tu saldo · F de Francisca',
+        from: namedSender(from, 'Seguridad F de Francisca'), to: [recipient], subject: 'Código para consultar tu saldo · F de Francisca',
         text: 'Tu código de verificación es ' + code + '. Vence en 10 minutos. No lo compartas. Si no lo solicitaste, ignora este mensaje.',
         html: '<p>F de Francisca</p><p>Tu código de verificación es <strong>' + code +
           '</strong>.</p><p>Vence en 10 minutos. No lo compartas. Si no lo solicitaste, ignora este mensaje.</p>'

@@ -1,7 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { communicationEmail } from '../app/communication-email.ts';
-import { validEmail, previewRecipientAllowed } from '../app/email-policy.ts';
+import { validEmail, previewRecipientAllowed, namedSender } from '../app/email-policy.ts';
+
+test('separa el nombre visible sin cambiar el buzón remitente', () => {
+  assert.equal(namedSender('Pedidos <no-reply@fdefrancisca.cl>', 'F de Francisca'), 'F de Francisca <no-reply@fdefrancisca.cl>');
+  assert.throws(() => namedSender('bad@example.com\nBcc:other@example.com', 'F de Francisca'));
+});
 
 test('mensaje manual escapa HTML y conserva saltos de línea', () => {
   const email = communicationEmail('custom', { folio: 25, subject: '<Hola>', body: 'Uno\n<script>alert(1)</script>' }, 'id', 'https://example.com');
