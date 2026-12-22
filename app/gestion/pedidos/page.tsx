@@ -99,7 +99,7 @@ export default async function OrdersPage({
                   <p className={styles.intro}>Ingresa a la agenda del taller para gestionar tus pedidos.</p>
                   <form className={styles.form} action={login}>
                     <label>Usuario
-                      <input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required />
+                      <input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="gestion" required />
                     </label>
                     <label>Contraseña
                       <input name="password" type="password" autoComplete="current-password" required />
@@ -107,6 +107,9 @@ export default async function OrdersPage({
                     {resultado === 'acceso' && (
                       <p className={styles.notice} role="alert">Revisa el usuario y la contraseña.</p>
                     )}
+                    {resultado === 'limitado' && <p className={styles.notice} role="alert">No se pudo validar el acceso en este momento. Espera 15 minutos y vuelve a intentar. Si persiste, revisa la configuración del servidor.</p>}
+                    {resultado === 'espera' && <p className={styles.notice} role="alert">Ya se solicitó un código. Espera un minuto antes de solicitar otro.</p>}
+                    {resultado === 'temporal' && <p className={styles.notice} role="alert">No pudimos preparar o enviar el código. Revisa la configuración del taller e intenta nuevamente.</p>}
                     <button type="submit">Solicitar código de acceso</button>
                   </form>
                   </>}

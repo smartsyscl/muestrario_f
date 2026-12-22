@@ -51,7 +51,7 @@ export async function login(form: FormData) {
     form.get('username'),
     form.get('password')
   );
-  redirect(valid ? '/gestion/pedidos?resultado=codigo' : '/gestion/pedidos?resultado=acceso');
+  redirect('/gestion/pedidos?resultado=' + valid);
 }
 
 export async function verifyLogin(form: FormData) {

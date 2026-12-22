@@ -22,6 +22,10 @@ Para activar en Preview, aplicar una vez `db/migrations/019_admin_email_challeng
 
 Pasaron la compilación, el chequeo de tipos, 24 pruebas existentes y una prueba local del código con envío simulado. Queda pendiente verificar visualmente en dispositivo y comprobar el envío real en Preview.
 
+### Diagnóstico de acceso al taller
+
+El usuario es `gestion`. Se mejoraron los mensajes para distinguir espera de código, límite temporal y fallos al preparar o enviar el código después de validar credenciales. Los registros del servidor identifican fallos de base o correo sin guardar secretos. Pasaron los tipos y 24 pruebas. Pendiente verificar el acceso real en Preview y que las migraciones 009 y 019 estén aplicadas.
+
 ## Punto exacto de reanudación
 
 ### Seguridad del retorno de pago

@@ -43,26 +43,30 @@ export async function authorizedAdmin() {
 }
 
 export async function startAdminSession(username: FormDataEntryValue | null, input: FormDataEntryValue | null) {
-  if (!(await allowRequest(await headers(), 'login'))) return false;
+  if (!(await allowRequest(await headers(), 'login'))) return 'limitado';
   const password = process.env.ORDER_ADMIN_PASSWORD;
   if (!password || configurationIssue() !== null || username !== 'gestion' || typeof input !== 'string' || !equal(input, password)) {
-    return false;
+    return 'acceso';
   }
   const id = randomUUID();
   const code = newAccessCode();
-  const client = await database().connect().catch(() => null);
-  if (!client) return false;
+  const client = await Promise.resolve().then(() => database().connect()).catch(() => null);
+  if (!client) { console.error('Acceso taller: conexión de base no disponible.'); return 'temporal'; }
   try {
     await client.query('BEGIN');
     await client.query("SELECT pg_advisory_xact_lock(72638142)");
     const recent = await client.query("SELECT 1 FROM public.admin_email_challenges WHERE created_at > now()-interval '60 seconds' LIMIT 1");
-    if (recent.rowCount) { await client.query('ROLLBACK'); return false; }
+    if (recent.rowCount) { await client.query('ROLLBACK'); return 'espera'; }
     await client.query("DELETE FROM public.admin_email_challenges WHERE expires_at < now()-interval '1 day'");
     await client.query("UPDATE public.admin_email_challenges SET consumed_at=now() WHERE consumed_at IS NULL");
     await client.query(`INSERT INTO public.admin_email_challenges(id,code_digest,expires_at)
       VALUES($1,$2,now()+interval '10 minutes')`, [id, challengeDigest(id, code)]);
     await client.query('COMMIT');
-  } catch { await client.query('ROLLBACK').catch(() => {}); return false; }
+  } catch {
+    await client.query('ROLLBACK').catch(() => {});
+    console.error('Acceso taller: no se pudo preparar el código. Revisar migración 019.');
+    return 'temporal';
+  }
   finally { client.release(); }
   try {
     const response = await fetch('https://api.resend.com/emails', {
@@ -75,10 +79,11 @@ export async function startAdminSession(username: FormDataEntryValue | null, inp
     });
     if (!response.ok) throw new Error('Correo no disponible');
     (await cookies()).set(challengeCookie, id, { ...cookieOptions(), maxAge: 600 });
-    return true;
+    return 'codigo';
   } catch {
     await database().query('UPDATE public.admin_email_challenges SET consumed_at=now() WHERE id=$1', [id]).catch(() => {});
-    return false;
+    console.error('Acceso taller: no se pudo enviar el código por correo.');
+    return 'temporal';
   }
 }
 
