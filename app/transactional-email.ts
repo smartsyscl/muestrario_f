@@ -35,7 +35,8 @@ function message(row: EmailRow) {
   if (row.template === 'custom' || row.template === 'workshop_new') {
     return communicationEmail(row.template, row.data, row.order_id, emailAssetOrigin());
   }
-  if (row.template_version === 7) return orderEmailV7(row.template, row.data, emailAssetOrigin());
+  if (row.template_version === 6 && (row.data.product_count ?? 1) > 1)
+    return orderEmailV7(row.template, row.data, emailAssetOrigin());
   if (row.template_version === 6) return orderEmailV6(row.template, row.data, emailAssetOrigin());
   if (row.template_version === 5) return orderEmailV5(row.template, row.data, emailAssetOrigin());
   const [title, body] = emailTemplates[row.template];

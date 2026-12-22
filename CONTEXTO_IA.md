@@ -351,7 +351,7 @@ El catálogo permite agregar hasta 10 lámparas, editar tonos y modelo, duplicar
 
 Los pedidos múltiples conservan cada selección en `lamp_variant.items`. El taller muestra y permite editar los tonos de cada lámpara. Fabricación y entrega avanzan juntas por folio. Las analíticas cuentan modelos y tonos por lámpara.
 
-Tras desplegar el código, aplicar una vez `db/migrations/021_cart_email_snapshots.sql` en Neon de Preview antes de probar correos múltiples. La migración cambia la versión de nuevos eventos y conserva los ya encolados. No modifica pedidos existentes. Pendiente verificar el flujo real en Preview con dos lámparas y pago sandbox.
+Tras desplegar el código, aplicar una vez `db/migrations/021_cart_email_snapshots.sql` en Neon antes de probar correos múltiples. La migración amplía los datos de nuevos eventos y conserva la versión 6 compatible con el código anterior. No modifica pedidos existentes. Si Preview comparte la base con producción, revisar el impacto del disparador antes de aplicarla. Pendiente verificar el flujo real en Preview con dos lámparas y pago sandbox.
 
 Tipos, pruebas y compilación webpack verificados. El navegador no pudo conectar al servidor local, por lo que falta la revisión visual del nuevo carrito en Preview.
 
