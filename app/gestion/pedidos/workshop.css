@@ -1713,3 +1713,15 @@ body:has(.work-desk) {
     transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
   }
 }
+
+.compose-submit { display: inline-flex; align-items: center; gap: .5rem; }
+.compose-submit-icon { width: 18px; height: 18px; display: grid; place-items: center; flex: none; }
+.compose-submit-icon.is-loading { border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; }
+.compose-submit-icon.is-done { color: #286044; }
+.compose-feedback { font-size: .85rem; color: #675a55; }
+.compose-feedback:empty { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .compose-submit-icon.is-loading { animation: save-spin .7s linear infinite; }
+  .compose-submit-icon.is-done svg { animation: compose-check 220ms ease-out; }
+  @keyframes compose-check { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: scale(1); } }
+}

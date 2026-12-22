@@ -29,16 +29,15 @@ export async function updateCustomerEmail(form: FormData) {
   redirect(path + '&resultado=' + (saved ? 'correo_guardado' : 'correo_conflicto'));
 }
 
-export async function writeCustomerEmail(form: FormData) {
+export async function writeCustomerEmail(_previous: 'idle' | 'queued' | 'error', form: FormData): Promise<'queued' | 'error'> {
   await requireAdmin();
   const id = orderId.safeParse(form.get('id'));
   if (!id.success) redirect('/gestion/pedidos');
-  const path = '/gestion/pedidos?folio=' + id.data;
   const key = orderId.safeParse(form.get('key'));
   const recipient = email.safeParse(form.get('recipient'));
   const subject = z.string().trim().min(1).max(120).regex(/^[^\r\n]+$/).safeParse(form.get('subject'));
   const body = z.string().trim().min(1).max(4000).safeParse(form.get('body'));
-  if (!key.success || !recipient.success || !subject.success || !body.success) redirect(path + '&resultado=correo_invalido');
+  if (!key.success || !recipient.success || !subject.success || !body.success) return 'error';
   let queued = false;
   try {
     const result = await database().query(`WITH target AS (
@@ -50,7 +49,7 @@ export async function writeCustomerEmail(form: FormData) {
     queued = result.rowCount === 1;
     if (queued) scheduleEmailDelivery();
   } catch { console.error('No se pudo preparar el mensaje al cliente.'); }
-  redirect(path + '&resultado=' + (queued ? 'correo_encolado' : 'correo_conflicto'));
+  return queued ? 'queued' : 'error';
 }
 
 export async function updateWorkshopNotifications(form: FormData) {

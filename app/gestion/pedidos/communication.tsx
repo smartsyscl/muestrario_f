@@ -1,7 +1,8 @@
+import ComposeForm from './compose-form';
 import { randomUUID } from 'node:crypto';
 import { database } from '../../db';
 import { customerDeliveryEnabled } from '../../email-policy';
-import { writeCustomerEmail, updateWorkshopNotifications } from './communication-actions';
+import { updateWorkshopNotifications } from './communication-actions';
 
 export function CustomerCommunication({ id, email }: { id: string; email: string | null }) {
   return <section className="management-card communication-card" aria-labelledby="communication-title">
@@ -12,16 +13,7 @@ export function CustomerCommunication({ id, email }: { id: string; email: string
         <span><strong>Escribir al cliente</strong><small>Enviar un mensaje sobre este pedido</small></span>
         <svg className="compose-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </summary>
-      <form action={writeCustomerEmail} className="quote-form compose-form">
-        <input type="hidden" name="id" value={id} />
-        <input type="hidden" name="key" value={randomUUID()} />
-        <input type="hidden" name="recipient" value={email ?? ''} />
-        <label>Asunto<input name="subject" maxLength={120} required /></label>
-        <label>Mensaje<textarea name="body" rows={5} maxLength={4000} required /></label>
-        <p className="compose-recipient"><small>Destinatario</small><strong>{email ?? 'Guarda primero el correo del cliente.'}</strong></p>
-        {!customerDeliveryEnabled() && <p className="compose-hint">Preview limita los envíos según su configuración de pruebas.</p>}
-        <button className="btn" type="submit" disabled={!email}>Enviar mensaje</button>
-      </form>
+      <ComposeForm id={id} email={email} initialKey={randomUUID()} preview={!customerDeliveryEnabled()} />
     </details>
   </section>;
 }
