@@ -1,5 +1,5 @@
 import { database } from './db';
-import { blogCategories } from './blog-validation';
+import { blogCategories } from './blog-categories';
 
 export type BlogPost = {
   id: string; slug: string; title: string; excerpt: string; body: string;

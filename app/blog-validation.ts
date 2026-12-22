@@ -1,6 +1,5 @@
 import { z } from 'zod';
-
-export const blogCategories = ['Taller', 'Inspiración', 'Materiales', 'Guías', 'Novedades'] as const;
+import { blogCategories } from './blog-categories.ts';
 
 export const blogFields = z.object({
   title: z.string().trim().min(1).max(120),

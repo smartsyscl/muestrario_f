@@ -1,8 +1,8 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import StoreNav from '../../store-nav';
 import { blogDate, publishedPost } from '../../blog-data';
 import { BlogCover } from '../blog-art';
+import BlogLink from '../blog-link';
 
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ slug: string }> };
@@ -17,7 +17,7 @@ export default async function Article({ params }: Props) {
     <StoreNav active="blog" />
     <main className="container blog-page">
       <article className="blog-article">
-        <Link className="blog-read" href="/blog">← Historias del taller</Link>
+        <BlogLink className="blog-read" href="/blog">← Historias del taller</BlogLink>
         <p className="blog-date">{blogDate(post.published_at)}</p>
         <h1>{post.title}</h1>
         {post.excerpt && <p className="blog-intro">{post.excerpt}</p>}

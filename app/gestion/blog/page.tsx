@@ -3,8 +3,9 @@ import { redirect } from 'next/navigation';
 import { authorizedAdmin } from '../auth';
 import { database } from '../../db';
 import type { BlogPost } from '../../blog-data';
-import { blogCategories } from '../../blog-validation';
+import { blogCategories } from '../../blog-categories';
 import { savePost } from './actions';
+import SaveBlogButton from './save-button';
 import MobileNavigation from '../mobile-navigation';
 import '../pedidos/workshop.css';
 import '../../blog/blog.css';
@@ -27,7 +28,7 @@ function PostForm({ post }: { post?: BlogPost }) {
     <p>Separa los párrafos con una línea en blanco.</p>
     <label className="blog-publish"><input type="checkbox" name="publish" defaultChecked={!!post?.published_at} /> Publicado en el sitio</label>
     <label className="blog-publish"><input type="checkbox" name="featured" defaultChecked={!!post?.featured} /> Destacar en el blog</label>
-    <button className="btn" type="submit">Guardar artículo</button>
+    <SaveBlogButton />
   </form>;
 }
 

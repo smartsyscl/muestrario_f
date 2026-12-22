@@ -90,3 +90,64 @@
   .blog-search input { width: 100%; flex: 1; }
   .blog-grid { grid-template-columns: 1fr; }
 }
+
+/* A continuous paper surface separates the magazine from the storefront texture. */
+body:has(.blog-page), body:has(.blog-loading) { background: #f8f5f0; }
+.blog-page { background: #f8f5f0; min-height: 75vh; }
+.blog-hero { background: #f0e8df; border-bottom: 1px solid #d9cbbd; }
+.blog-latest { background: #f8f5f0; }
+.blog-visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+.blog-categories { flex-wrap: wrap; overflow: visible; padding: 1rem .25rem .75rem; gap: .55rem; }
+.blog-categories button, .blog-reset {
+  min-height: 42px; padding: .45rem .95rem; border: 1px solid #cdbeb2; border-radius: 999px;
+  color: #58463d; background: #fffaf5; font: inherit; font-size: .9rem; cursor: pointer;
+}
+.blog-categories button[aria-pressed="true"] { background: #71334f; border-color: #71334f; color: #fff; }
+.blog-categories button:focus-visible, .blog-reset:focus-visible { outline: 2px solid #71334f; outline-offset: 2px; }
+.blog-search:focus-within { border-color: #71334f; box-shadow: 0 0 0 2px #71334f24; }
+.blog-search input:focus-visible { outline: none; }
+.blog-card { border-color: #d8cabe; box-shadow: 0 2px 5px #4933260a; }
+.blog-button, .blog-card-cover, .blog-read { position: relative; }
+.blog-card-cover .blog-link-progress { position: absolute; inset: auto; top: .75rem; right: .75rem; }
+.blog-link-progress { display: none; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; }
+.blog-link-progress.is-pending { display: inline-block; margin-left: .4rem; vertical-align: middle; }
+.blog-card-cover .blog-link-progress { margin: 0; color: #71334f; background: #fff6ef; }
+.blog-search button:active, .blog-categories button:active, .blog-button:active, .blog-reset:active { transform: scale(.97); }
+.blog-categories button:hover, .blog-search button:hover, .blog-reset:hover { border-color: #9d7386; }
+.blog-button:hover { background: #59273e; }
+.blog-promo .blog-button:hover { background: #f0dce5; }
+.blog-card h3 a:hover, .blog-read:hover { color: #71334f; text-decoration: underline; text-underline-offset: .2em; }
+.blog-loading { min-height: 70vh; padding: clamp(2rem, 5vw, 4rem) 0; background: #f0e8df; }
+.blog-loading-article { width: min(100% - 2rem, 760px); margin: auto; }
+.blog-skeleton { position: relative; overflow: hidden; border-radius: 10px; background: #e1d5ca; margin-bottom: 1rem; }
+.blog-skeleton-kicker { width: 8rem; height: .8rem; }
+.blog-skeleton-title { width: min(75%, 26rem); height: 2.5rem; }
+.blog-skeleton-line { width: min(90%, 32rem); height: 1rem; }
+.blog-skeleton-feature { width: 100%; height: clamp(180px, 25vw, 300px); margin-top: 2rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .blog-categories button, .blog-search button, .blog-button, .blog-reset, .blog-card, .blog-search {
+    transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 160ms ease;
+  }
+  .blog-results { animation: blog-results-in 220ms cubic-bezier(.2,.7,.3,1) both; }
+  .blog-article { animation: blog-results-in 220ms cubic-bezier(.2,.7,.3,1) both; }
+  .blog-link-progress.is-pending { animation: blog-spin 700ms linear infinite; }
+  .blog-skeleton::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(100deg, transparent 20%, #ffffff70 50%, transparent 80%);
+    animation: blog-sweep 1.4s ease-in-out infinite;
+  }
+  .blog-card:focus-within { border-color: #ae8294; }
+  @media (hover: hover) {
+    .blog-card:hover { transform: translateY(-2px); }
+  }
+  @keyframes blog-results-in { from { opacity: .45; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes blog-spin { to { transform: rotate(360deg); } }
+  @keyframes blog-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .blog-page * { scroll-behavior: auto !important; }
+  .blog-search button:active, .blog-categories button:active, .blog-button:active, .blog-reset:active { transform: none; }
+}

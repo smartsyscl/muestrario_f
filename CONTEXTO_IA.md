@@ -376,3 +376,9 @@ La portada del blog presenta un artículo destacado, una invitación al catálog
 Aplicar `023_blog_editorial.sql` después de `022_blog_posts.sql` en la base correspondiente a Preview. Tipos, 35 pruebas y compilación webpack aprobados. Pendiente verificar publicación y carga de portada con la migración aplicada.
 
 Se verificó visualmente la portada inicial en Preview a tamaño de escritorio y 390 px. La revisión de artículos publicados y fotografías requiere aplicar la migración y publicar desde el panel.
+
+### Interacciones de la revista
+
+Se reemplazó el fondo texturizado del blog por superficies continuas de papel. Los filtros se ajustan en varias filas sin recortar el foco y la búsqueda oculta correctamente su etiqueta accesible. La búsqueda y las categorías filtran localmente, conservan la URL y responden al historial del navegador. Se incorporaron transiciones breves, indicadores de navegación, esqueletos de carga y estado de guardado en el panel. Se respeta la preferencia de movimiento reducido.
+
+Tipos, 35 pruebas y compilación webpack aprobados. Pendiente revisar las interacciones en Preview.
