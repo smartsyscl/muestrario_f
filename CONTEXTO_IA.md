@@ -26,6 +26,10 @@ Pasaron la compilación, el chequeo de tipos, 24 pruebas existentes y una prueba
 
 El usuario es `gestion`. Se mejoraron los mensajes para distinguir espera de código, límite temporal y fallos al preparar o enviar el código después de validar credenciales. Los registros del servidor identifican fallos de base o correo sin guardar secretos. Pasaron los tipos y 24 pruebas. Pendiente verificar el acceso real en Preview y que las migraciones 009 y 019 estén aplicadas.
 
+### Login compacto y diagnóstico
+
+Se redujo el ancho y la altura del acceso, ocultando la ilustración en móvil. Los fallos posteriores a la contraseña distinguen preparación en Neon y envío por Resend. Pasaron tipos y 24 pruebas. Pendiente verificar en Preview la migración 019 y la entrega real del código.
+
 ## Punto exacto de reanudación
 
 ### Seguridad del retorno de pago

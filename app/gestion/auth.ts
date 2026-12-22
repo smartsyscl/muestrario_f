@@ -51,7 +51,7 @@ export async function startAdminSession(username: FormDataEntryValue | null, inp
   const id = randomUUID();
   const code = newAccessCode();
   const client = await Promise.resolve().then(() => database().connect()).catch(() => null);
-  if (!client) { console.error('Acceso taller: conexión de base no disponible.'); return 'temporal'; }
+  if (!client) { console.error('Acceso taller: conexión de base no disponible.'); return 'base'; }
   try {
     await client.query('BEGIN');
     await client.query("SELECT pg_advisory_xact_lock(72638142)");
@@ -65,7 +65,7 @@ export async function startAdminSession(username: FormDataEntryValue | null, inp
   } catch {
     await client.query('ROLLBACK').catch(() => {});
     console.error('Acceso taller: no se pudo preparar el código. Revisar migración 019.');
-    return 'temporal';
+    return 'base';
   }
   finally { client.release(); }
   try {
@@ -77,13 +77,16 @@ export async function startAdminSession(username: FormDataEntryValue | null, inp
         subject: 'Código de acceso al taller · F de Francisca',
         text: `Tu código de acceso es ${code}. Vence en 10 minutos. No lo compartas.` })
     });
-    if (!response.ok) throw new Error('Correo no disponible');
+    if (!response.ok) {
+      console.error('Acceso taller: Resend rechazó el envío.', { status: response.status });
+      throw new Error('Correo no disponible');
+    }
     (await cookies()).set(challengeCookie, id, { ...cookieOptions(), maxAge: 600 });
     return 'codigo';
   } catch {
     await database().query('UPDATE public.admin_email_challenges SET consumed_at=now() WHERE id=$1', [id]).catch(() => {});
     console.error('Acceso taller: no se pudo enviar el código por correo.');
-    return 'temporal';
+    return 'correo';
   }
 }
 
