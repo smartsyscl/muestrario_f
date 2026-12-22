@@ -381,6 +381,7 @@ export default function Catalog({ colors }: { colors: Tone[] }) {
         <div className="container footer-inner">
           <img className="footer-logo" src="/img/logo_f.png" alt="F de Francisca" />
           <div className="footer-meta">
+              <a href="mailto:contacto@fdefrancisca.cl">Contacto · contacto@fdefrancisca.cl</a>
             <a href="https://www.instagram.com/fdefrancisca.cl/" target="_blank" rel="noopener noreferrer">Instagram · @fdefrancisca.cl</a>
             <p>Catálogo de colores por F de Francisca</p>
             <p>© 2027 F de Francisca</p>
