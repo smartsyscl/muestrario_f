@@ -30,6 +30,10 @@ El usuario es `gestion`. Se mejoraron los mensajes para distinguir espera de có
 
 Se redujo el ancho y la altura del acceso, ocultando la ilustración en móvil. Los fallos posteriores a la contraseña distinguen preparación en Neon y envío por Resend. Pasaron tipos y 24 pruebas. Pendiente verificar en Preview la migración 019 y la entrega real del código.
 
+### Transición de acceso y skeleton del taller
+
+Al verificar el código se muestra una transición con skeleton del panel mientras responde el servidor. La agenda tiene skeleton de carga y entrada suave; la selección de tonos muestra una confirmación animada. Se respeta movimiento reducido. Tipos, 24 pruebas y compilación webpack aprobados. El navegador automatizado local no pudo iniciar Chrome; falta comprobar visualmente la transición en Preview, especialmente en iPhone.
+
 ## Punto exacto de reanudación
 
 ### Seguridad del retorno de pago

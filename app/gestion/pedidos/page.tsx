@@ -6,7 +6,8 @@ import { z } from 'zod';
 import { database } from '../../db';
 import { formatClp } from '../../lamparas';
 import { configurationIssue, authorizedAdmin } from '../auth';
-import { completeContact, login, logout, verifyLogin } from './actions';
+import { completeContact, login, logout } from './actions';
+import VerifyForm from './verify-form';
 
 export const metadata: Metadata = {
   title: 'Gestión de cotizaciones · F de Francisca',
@@ -88,12 +89,12 @@ export default async function OrdersPage({
                 <>
                   {resultado === 'codigo' || resultado === 'codigo_invalido' ? <>
                     <p className={styles.intro}>Ingresa el código de ocho dígitos enviado al correo autorizado.</p>
-                    <form className={styles.form} action={verifyLogin}>
+                    <VerifyForm className={styles.form}>
                       <label>Código de acceso<input name="code" inputMode="numeric" autoComplete="one-time-code"
                         pattern="[0-9]{8}" maxLength={8} required /></label>
                       {resultado === 'codigo_invalido' && <p className={styles.notice} role="alert">Código inválido o vencido.</p>}
                       <button type="submit">Verificar acceso</button>
-                    </form>
+                    </VerifyForm>
                     <Link className={styles.back} href="/gestion/pedidos">Volver al ingreso</Link>
                   </> : <>
                   <p className={styles.intro}>Ingresa a la agenda del taller para gestionar tus pedidos.</p>
