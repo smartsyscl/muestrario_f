@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from 'react';
 import { writeCustomerEmail } from './communication-actions';
+import ActionFeedback from '../../action-feedback';
 
 export default function ComposeForm({ id, email, initialKey, preview }: {
   id: string; email: string | null; initialKey: string; preview: boolean;
@@ -23,11 +24,9 @@ export default function ComposeForm({ id, email, initialKey, preview }: {
     <label>Mensaje<textarea name="body" rows={5} maxLength={4000} required value={body} onChange={e => setBody(e.target.value)} /></label>
     <p className="compose-recipient"><small>Destinatario</small><strong>{email ?? 'Guarda primero el correo del cliente.'}</strong></p>
     {preview && <p className="compose-hint">Preview limita los envíos según su configuración de pruebas.</p>}
-    <button className="btn compose-submit" type="submit" disabled={!email || pending || done}>
-      <span className={'compose-submit-icon ' + (pending ? 'is-loading' : done ? 'is-done' : '')} aria-hidden="true">
-        {done && !pending && <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="m5 12 4 4 10-10" /></svg>}
-      </span>
-      <span>{pending ? 'Procesando…' : done ? 'En cola' : 'Enviar mensaje'}</span>
+    <button className="btn compose-submit" type="submit" disabled={!email || pending || done} aria-busy={pending} data-state={pending ? 'loading' : done ? 'queued' : 'idle'}>
+      {pending ? <ActionFeedback state="loading" /> : done ? <ActionFeedback state="queued" /> : null}
+      <span>{pending ? 'Preparando…' : done ? 'En cola' : 'Enviar mensaje'}</span>
     </button>
     <span className="compose-feedback" role="status">{done ? 'Mensaje agregado a la cola de envío.' : status === 'error' ? 'No se pudo agregar. Revisa los datos e intenta nuevamente.' : ''}</span>
   </form>;

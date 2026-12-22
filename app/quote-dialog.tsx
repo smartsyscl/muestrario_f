@@ -3,6 +3,7 @@
 import { type FormEvent, type RefObject, useEffect, useRef, useState } from 'react';
 import { communesFor, deliveryFee, regions } from './delivery';
 import { formatClp, variants } from './lamparas';
+import ActionFeedback from './action-feedback';
 
 export default function QuoteDialog({ paymentsEnabled, sandbox, shippingAvailable, dialog, variantId, tones }: {
   paymentsEnabled: boolean;
@@ -17,12 +18,18 @@ export default function QuoteDialog({ paymentsEnabled, sandbox, shippingAvailabl
   const fee = method === 'pickup' ? 0 : deliveryFee;
   const [showDetails, setShowDetails] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [paymentStarting, setPaymentStarting] = useState(false);
   const [error, setError] = useState('');
   const paymentForm = useRef<HTMLFormElement>(null);
   const autoPay = useRef(false);
   const [payOrder,setPayOrder] = useState('');
   const [customReceipt, setCustomReceipt] = useState(false);
   const [orderId, setOrderId] = useState('');
+  useEffect(() => {
+    const restorePaymentButton = () => setPaymentStarting(false);
+    window.addEventListener('pageshow', restorePaymentButton);
+    return () => window.removeEventListener('pageshow', restorePaymentButton);
+  }, []);
   useEffect(() => {
     if (payOrder && autoPay.current && paymentForm.current) {
       autoPay.current = false;
@@ -113,15 +120,19 @@ export default function QuoteDialog({ paymentsEnabled, sandbox, shippingAvailabl
             </div>
             <p className="quote-copy-status" role="status">{copyStatus}</p>
           </div>
-          {payOrder && <form ref={paymentForm} action="/api/mercadopago/checkout" method="post">
+          {payOrder && <form ref={paymentForm} action="/api/mercadopago/checkout" method="post" onSubmit={() => setPaymentStarting(true)}>
             <input type="hidden" name="order" value={payOrder} />
             <input type="hidden" name="key" value={attempt.current?.key} />
-            <button className="btn quote-button">Pagar abono en Mercado Pago{sandbox ? ' · Prueba' : ''}</button>
+            <button className="btn quote-button" disabled={paymentStarting} aria-busy={paymentStarting}>
+              {paymentStarting && <ActionFeedback state="loading" />}
+              {paymentStarting ? 'Abriendo Mercado Pago…' : `Pagar abono en Mercado Pago${sandbox ? ' · Prueba' : ''}`}
+            </button>
           </form>}
           <div>
             <button type="button" className={payOrder ? 'btn quote-return' : 'btn quote-button'} onClick={() => {
               dialog.current?.close();
               setOrderId('');
+              setPaymentStarting(false);
               setCopyStatus('');
             }}>Volver a la lámpara</button>
           </div>
@@ -206,7 +217,8 @@ export default function QuoteDialog({ paymentsEnabled, sandbox, shippingAvailabl
                 </div>}
                 <p className="quote-note">{variant ? (paymentsEnabled ? 'Al continuar, guardaremos tu pedido y abriremos Mercado Pago' + (sandbox ? ' en modo de prueba.' : ' para pagar el abono.') : 'El pago en línea está deshabilitado en este despliegue. El taller te contactará para coordinar el abono.') : 'Revisaremos las medidas y te enviaremos el precio y el abono antes de fabricar.'}</p>
                 {error && <p className="quote-error" role="alert">{error}</p>}
-                <button type="submit" className="btn quote-button" disabled={busy}>
+                <button type="submit" className="btn quote-button" disabled={busy} aria-busy={busy}>
+                  {busy && <ActionFeedback state="loading" />}
                   {busy ? 'Guardando…' : variant ? (paymentsEnabled ? 'Continuar al pago del abono' : 'Enviar pedido') : 'Solicitar cotización'}
                 </button>
               </form>

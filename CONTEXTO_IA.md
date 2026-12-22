@@ -333,6 +333,12 @@ ORDER BY o.order_number, p.approved_at DESC NULLS LAST;
 - Pruebas sandbox confirmadas por el dueño: aprobación APRO, webhook autónomo, FF-13 acreditado en cola, FF-18 rechazo FUND y recuperación APRO, FF-19 rechazo del emisor. **CONT produjo `failed/rejected_by_issuer` y `action_required/waiting_retry` en FF-19**. El escenario pendiente real sigue abierto. El portal mostró R$ en una vista, pero el evento indicó CLP.
 - Solo en simulación local: revisión activa con intento fallido previo, bloqueo de reintento, abandono sin fecha, duplicados de notificación, firma inválida y discrepancias de vendedor o importe. Revalidar seguridad y concurrencia antes de producción.
 
+### Feedback de acciones y compra
+
+Se revisó la guía `web-animation-design` de Vercel. Se aplicó feedback discreto al envío manual del panel y a la solicitud y apertura de Mercado Pago en la tienda. El visto bueno indica que el mensaje entró a la cola. Las animaciones respetan movimiento reducido. No se modificaron pagos ni destinatarios.
+
+Tipos, 27 pruebas y compilación webpack aprobados. Pendiente revisar visualmente en Preview desde iPhone y escritorio.
+
 ## Antes de producción
 
 Comprobar el flujo administrativo de extremo a extremo, estados pendientes y reintentos reales, manejo de reembolsos y contracargos, protección de sesión y acciones, límites de solicitudes, secretos, privacidad de logs, permisos de Neon, copias y recuperación. Verificar tarifas definitivas, conciliación y credenciales de producción. La salida a producción requiere trabajo de código para separar pruebas y cobros reales y autorización del dueño. No basta con cambiar una variable.
