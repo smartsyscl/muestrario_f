@@ -1569,6 +1569,24 @@ body:has(.work-desk) {
 .rank-track i { display: block; height: 100%; background: #a65e80; border-radius: inherit; }
 .account-header-actions, .account-link { display: flex; align-items: center; gap: .55rem; }
 .account-header-actions { gap: 1rem; }
+.account-menu { position: relative; z-index: 6; }
+.account-menu summary { cursor: pointer; list-style: none; }
+.account-menu summary::-webkit-details-marker { display: none; }
+.account-menu-panel {
+  position: absolute; top: calc(100% + .5rem); right: 0; width: 13rem;
+  display: grid; gap: .25rem; padding: .5rem; border: 1px solid var(--line);
+  border-radius: .85rem; background: var(--paper); box-shadow: 0 12px 32px #482c3226;
+}
+.account-menu-panel > a {
+  display: flex; align-items: center; min-height: 44px; padding: .5rem .7rem;
+  border-radius: .5rem; color: var(--ink); text-decoration: none;
+}
+.account-menu-panel > a:hover { background: #f5dae4; }
+.account-menu-panel form { padding: .35rem 0 0; border: 0; border-top: 1px solid var(--line); }
+.account-menu-panel .account-logout { width: 100%; justify-content: flex-start; border: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .account-menu[open] .account-menu-panel { animation: workshop-appear 180ms ease-out; }
+}
 .account-header-actions form { padding-left: 1rem; border-left: 1px solid var(--line); }
 .account-header-actions .account-link, .account-logout {
   display: inline-flex; align-items: center; justify-content: center; gap: .5rem;

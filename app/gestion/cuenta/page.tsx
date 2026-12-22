@@ -29,7 +29,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
     {params.estado === 'foto_invalida' && <p role="alert">No pudimos guardar la foto. Usa JPG, PNG o WebP de hasta 700 KB.</p>}
     {params.resultado === 'error' && <p role="alert">No pudimos guardar los cambios.</p>}
     {params.resultado === 'correo_invalido' && <p role="alert">Revisa el correo de los avisos.</p>}
-    <section className="management-card account-card">
+    <section id="perfil" className="management-card account-card">
       <h2>Perfil</h2>
       <p>Personaliza tu acceso al taller.</p>
       <img className="account-avatar" src={rows[0]?.has_avatar ? '/gestion/cuenta/foto' : '/img/favicon.png'} alt="Foto de perfil" width="72" height="72" />
@@ -38,12 +38,12 @@ export default async function Account({ searchParams }: { searchParams: Promise<
         <button className="btn">Guardar foto</button>
       </form>
     </section>
-    <section className="management-card account-card">
+    <section id="seguridad" className="management-card account-card">
       <h2>Seguridad</h2>
       <p>La cuenta usa contraseña y código por correo.</p>
       <Link className="btn" href="/gestion/recuperar">Cambiar contraseña con código</Link>
     </section>
-    {await WorkshopNotifications()}
+    <div id="avisos">{await WorkshopNotifications()}</div>
     </div>
   </main>;
 }

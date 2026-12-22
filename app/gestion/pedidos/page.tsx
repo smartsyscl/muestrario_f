@@ -236,18 +236,26 @@ export default async function OrdersPage({
         <header className="management-heading">
           <h1>Agenda del taller</h1>
           <div className="account-header-actions">
-          <Link className="account-link" href="/gestion/cuenta">
+          <details className="account-menu">
+          <summary className="account-link">
             {accountRows[0]?.has_avatar
               ? <img src="/gestion/cuenta/foto" width="30" height="30" alt="" />
               : <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><circle cx="12" cy="8" r="3.5" /><path d="M5 20v-2a7 7 0 0 1 14 0v2" /></svg>}
             Mi cuenta
-          </Link>
+            <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 9 6 6 6-6" /></svg>
+          </summary>
+          <div className="account-menu-panel">
+            <Link href="/gestion/cuenta#perfil">Perfil</Link>
+            <Link href="/gestion/cuenta#seguridad">Seguridad y contraseña</Link>
+            <Link href="/gestion/cuenta#avisos">Avisos de pedidos</Link>
           <form action={logout}>
             <button className="account-logout" type="submit">
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M10 4H5v16h5 M9 12h12 M17 8l4 4-4 4" /></svg>
               <span className="logout-label">Cerrar sesión</span>
             </button>
           </form>
+          </div>
+          </details>
           </div>
         </header>
         {await PaymentAlerts()}
