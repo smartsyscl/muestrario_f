@@ -37,7 +37,7 @@ export function emailContentV5(kind: string, data: EmailData) {
   switch (kind) {
     case 'received':
       title = 'Recibimos tu solicitud';
-      body = 'Guardamos tu selección. Conserva el folio para identificar tu solicitud cuando nos contactes.';
+      body = 'Recibimos tu selección y el taller revisará tu solicitud. Te avisaremos por correo cuando tu pedido entre en fabricación.';
       break;
     case 'quote':
       title = 'Tu cotización está lista';
