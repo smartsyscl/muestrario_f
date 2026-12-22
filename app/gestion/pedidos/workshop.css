@@ -1568,6 +1568,16 @@ body:has(.work-desk) {
 .rank-track { display: block; background: #f0e4e7; border-radius: 99px; height: .5rem; margin-top: .35rem; }
 .rank-track i { display: block; height: 100%; background: #a65e80; border-radius: inherit; }
 .account-header-actions, .account-link { display: flex; align-items: center; gap: .55rem; }
+.account-header-actions { gap: 1rem; }
+.account-header-actions form { padding-left: 1rem; border-left: 1px solid var(--line); }
+.account-header-actions .account-link, .account-logout {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  min-height: 44px; padding: .5rem .8rem; border-radius: .7rem; font: inherit; font-weight: 650;
+}
+.account-header-actions .account-link { background: #f5dae4; color: #65334e; }
+.account-logout { background: var(--paper); border: 1px solid var(--line); color: var(--ink); cursor: pointer; }
+.account-logout:hover { background: #f1e8e3; }
+.account-logout:focus-visible, .account-header-actions .account-link:focus-visible { outline: 3px solid #713353; outline-offset: 3px; }
 .communication-card h2 { margin-bottom: .8rem; }
 .communication-compose { border: 1px solid var(--line); border-radius: .85rem; background: #fffcfa; }
 .communication-compose summary {
@@ -1628,7 +1638,9 @@ body:has(.work-desk) {
   .client-settings[open] { position: static; grid-row: 2; }
   .client-settings[open] summary { position: absolute; right: .8rem; top: .8rem; }
   .client-settings-panel { position: static; width: 100%; max-height: none; box-shadow: none; }
-  .account-header-actions { gap: .3rem; }
+  .account-header-actions { gap: .5rem; }
+  .account-header-actions form { padding-left: .5rem; }
+  .account-header-actions .account-link, .account-logout { padding: .4rem .6rem; }
   .account-link { font-size: .85rem; }
   .work-pane .management-heading { flex-wrap: wrap; }
 }

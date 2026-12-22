@@ -235,11 +235,14 @@ export default async function OrdersPage({
           <h1>Agenda del taller</h1>
           <div className="account-header-actions">
           <Link className="account-link" href="/gestion/cuenta">
-            <img src={accountRows[0]?.has_avatar ? '/gestion/cuenta/foto' : '/img/favicon.png'} width="32" height="32" alt="" />
+            {accountRows[0]?.has_avatar
+              ? <img src="/gestion/cuenta/foto" width="30" height="30" alt="" />
+              : <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><circle cx="12" cy="8" r="3.5" /><path d="M5 20v-2a7 7 0 0 1 14 0v2" /></svg>}
             Mi cuenta
           </Link>
           <form action={logout}>
-            <button className="btn" type="submit">
+            <button className="account-logout" type="submit">
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M10 4H5v16h5 M9 12h12 M17 8l4 4-4 4" /></svg>
               Cerrar sesión
             </button>
           </form>
