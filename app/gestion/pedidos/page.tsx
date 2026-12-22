@@ -243,7 +243,7 @@ export default async function OrdersPage({
           <form action={logout}>
             <button className="account-logout" type="submit">
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M10 4H5v16h5 M9 12h12 M17 8l4 4-4 4" /></svg>
-              Cerrar sesión
+              <span className="logout-label">Cerrar sesión</span>
             </button>
           </form>
           </div>

@@ -1645,6 +1645,18 @@ body:has(.work-desk) {
   .work-pane .management-heading { flex-wrap: wrap; }
 }
 @media (max-width: 740px) {
+  .work-pane .management-heading {
+    display: grid; grid-template-columns: minmax(0, 1fr);
+    gap: .7rem; padding-left: 0; align-items: center;
+  }
+  .work-pane .management-heading h1 { padding-left: 2.5rem; min-height: 32px; display: flex; align-items: center; }
+  .account-header-actions { justify-content: flex-end; gap: .6rem; }
+  .account-header-actions form { padding-left: .6rem; }
+  .account-header-actions .account-link, .account-logout { min-height: 44px; }
+  .account-logout .logout-label {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+  .account-logout { min-width: 44px; }
   .work-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); box-shadow: 0 -4px 20px #482c3212; }
   .work-nav a { padding: .4rem .1rem; min-height: 52px; }
   .work-pane { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
