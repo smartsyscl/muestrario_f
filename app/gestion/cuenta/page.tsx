@@ -11,15 +11,23 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const { rows } = await database().query<{ has_avatar: boolean }>(
     'SELECT avatar_webp IS NOT NULL AS has_avatar FROM public.admin_account WHERE singleton');
   const params = await searchParams;
-  return <main className="account-page">
-    <Link href="/gestion/pedidos">Volver al taller</Link>
-    <h1>Cuenta de administración</h1>
+  return <main className="container management work-desk account-desk">
+    <aside className="work-rail">
+      <img className="work-mark" src="/img/favicon.png" width="42" height="42" alt="F de Francisca" />
+      <nav className="work-nav" aria-label="Taller">
+        <Link href="/gestion/pedidos">← Volver al taller</Link>
+        <Link href="/gestion/cuenta" aria-current="page">Mi cuenta</Link>
+      </nav>
+    </aside>
+    <div className="work-pane account-page">
+    <header className="management-heading"><h1>Mi cuenta</h1></header>
     {(params.estado === 'foto_guardada' || params.resultado === 'avisos_guardados') && <p role="status">Cambios guardados.</p>}
     {params.estado === 'foto_invalida' && <p role="alert">No pudimos guardar la foto. Usa JPG, PNG o WebP de hasta 700 KB.</p>}
     {params.resultado === 'error' && <p role="alert">No pudimos guardar los cambios.</p>}
     {params.resultado === 'correo_invalido' && <p role="alert">Revisa el correo de los avisos.</p>}
     <section className="management-card account-card">
       <h2>Perfil</h2>
+      <p>Personaliza tu acceso al taller.</p>
       <img className="account-avatar" src={rows[0]?.has_avatar ? '/gestion/cuenta/foto' : '/img/favicon.png'} alt="Foto de perfil" width="72" height="72" />
       <form className="quote-form" action={saveAvatar}>
         <label>Foto de perfil<input name="avatar" type="file" accept="image/jpeg,image/png,image/webp" required /></label>
@@ -32,5 +40,6 @@ export default async function Account({ searchParams }: { searchParams: Promise<
       <Link className="btn" href="/gestion/recuperar">Cambiar contraseña con código</Link>
     </section>
     {await WorkshopNotifications()}
+    </div>
   </main>;
 }

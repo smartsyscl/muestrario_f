@@ -1574,6 +1574,18 @@ body:has(.work-desk) {
 .account-card { display: grid; gap: .85rem; }
 .account-card .btn { justify-self: start; }
 .account-page .workshop-notifications { margin: 0; }
+.account-desk .account-page { max-width: none; margin: 0; padding: clamp(1rem, 2vw, 2rem); align-content: start; }
+.account-desk .account-card, .account-desk .workshop-notifications { width: 100%; }
+.account-desk .account-card h2 { font-size: 1.25rem; }
+.account-desk .account-card p { color: #675a55; }
+.account-desk .account-avatar { border: 1px solid var(--line); }
+.account-desk .management-heading { margin-bottom: .3rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .account-card, .account-desk .workshop-notifications { animation: workshop-appear 240ms ease-out; }
+  .client-settings-panel { animation: workshop-appear 180ms ease-out; }
+  .account-link, .client-settings summary { transition: background-color 160ms ease, transform 160ms ease; }
+  .account-link:hover, .client-settings summary:hover { background-color: #f5dae4; }
+}
 .dossier-head { position: relative; }
 .dossier-head > div:first-child { padding-right: 3rem; }
 .client-settings { position: absolute; top: .8rem; right: .8rem; z-index: 3; }

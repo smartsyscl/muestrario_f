@@ -42,6 +42,10 @@ Aplicar una vez `db/migrations/020_admin_account.sql` en Neon Preview antes de u
 
 Tipos, 26 pruebas y compilación webpack aprobados. Se probó la recuperación y revocación con PostgreSQL local y correo simulado. Pendiente verificar visualmente en móvil y el envío real en Preview.
 
+### Coherencia visual de Mi cuenta
+
+Mi cuenta comparte la estructura y colores del dashboard. Se mantienen las transiciones, el movimiento reducido y la entrada animada de recuperación y del menú del cliente. Falta validar visualmente en móvil.
+
 ## Punto exacto de reanudación
 
 ### Seguridad del retorno de pago
